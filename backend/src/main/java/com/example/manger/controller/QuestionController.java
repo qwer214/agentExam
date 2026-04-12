@@ -35,7 +35,6 @@ public class QuestionController {
     private final QuestionCourseRepository questionCourseRepository;
 
     /**
-     * Author：李子政
      * @param request
      * @return
      */
@@ -49,7 +48,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政
      * @param id
      * @param request
      * @return
@@ -65,7 +63,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政
      * @param id
      * @return
      */
@@ -79,7 +76,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政
      * @param id
      * @return
      */
@@ -91,7 +87,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政，李正阳
      * @return
      */
     @GetMapping
@@ -115,7 +110,6 @@ public class QuestionController {
 
     /**
      * 手动组卷题目筛选
-     * Author：李子政
      * @return
      */
     @GetMapping("/courses/questions")
@@ -161,7 +155,6 @@ public class QuestionController {
 
 
     /**
-     * Author：李子政
      * @param ids
      * @return
      */
@@ -175,7 +168,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政
      * @return
      */
     @GetMapping("/statistics")
@@ -187,7 +179,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李子政，李正阳
      * @param courseId
      * @return
      */
@@ -199,7 +190,6 @@ public class QuestionController {
     }
 
     /**
-     * Author：李正阳
      * @param file
      * @param courseId
      * @return

@@ -24,7 +24,6 @@ public class CodeExecutionController {
     private final CodeExecutionService codeExecutionService;
 
     /**
-     * Author：李正阳，李子政
      * @param request
      * @return
      */
@@ -49,7 +48,6 @@ public class CodeExecutionController {
     }
 
     /**
-     * Author：李正阳，张建渠
      * 检查语言是否支持
      */
     private boolean isLanguageSupported(String language) {

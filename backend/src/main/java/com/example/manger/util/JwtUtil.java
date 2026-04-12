@@ -20,9 +20,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Author：李子政
- */
 @Component
 @Slf4j
 public class JwtUtil {

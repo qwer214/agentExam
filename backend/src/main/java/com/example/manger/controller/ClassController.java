@@ -28,7 +28,6 @@ public class ClassController {
     private final ClassService classService;
     
     /**
-     * Author：李正阳，郭依林
      * 创建班级
      */
     @PostMapping
@@ -40,7 +39,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 更新班级
      */
     @PutMapping("/{id}")
@@ -53,7 +51,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 删除班级
      */
     @DeleteMapping("/{id}")
@@ -64,7 +61,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 根据ID获取班级
      */
     @GetMapping("/{id}")
@@ -75,7 +71,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 分页获取教师的班级
      */
     @GetMapping("/page")
@@ -93,7 +88,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 获取教师的所有班级
      */
     @GetMapping
@@ -105,7 +99,6 @@ public class ClassController {
     }
 
     /**
-     * Author：李正阳，郭依林
      * 获取教师的所有班级
      */
     @GetMapping("/getAll")
@@ -116,7 +109,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 根据专业ID获取班级
      */
     @GetMapping("/major/{majorId}")
@@ -128,7 +120,6 @@ public class ClassController {
     }
     
     /**
-     * Author：李正阳，郭依林
      * 批量删除班级
      */
     @DeleteMapping("/batch")
