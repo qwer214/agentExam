@@ -27,6 +27,16 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
      * 检查班级代码是否存在
      */
     boolean existsByClassCode(String classCode);
+
+    /**
+     * 检查同一专业同一年级下班级序号是否存在
+     */
+    boolean existsByMajorIdAndGradeAndClassNumber(Long majorId, String grade, Integer classNumber);
+
+    /**
+     * 更新时排除当前记录，检查同一专业同一年级下班级序号是否存在
+     */
+    boolean existsByMajorIdAndGradeAndClassNumberAndIdNot(Long majorId, String grade, Integer classNumber, Long id);
     
     /**
      * 根据教师ID查找班级

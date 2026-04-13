@@ -2,6 +2,7 @@ package com.example.manger.exception;
 
 import com.example.manger.common.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
@@ -98,9 +99,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException e) {
         log.error("运行时异常: {}", e.getMessage(), e);
-        
+
         ApiResponse<Void> response = ApiResponse.error(500, "系统内部错误: " + e.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+
+    /**
+     * 处理数据库约束异常
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException e) {
+        log.warn("数据库约束异常: {}", e.getMessage());
+
+        String message = "数据约束冲突，请检查输入内容";
+        if (e.getMessage() != null && e.getMessage().contains("classes.uk_grade_major_class")) {
+            message = "同一年级下该专业的班级序号已存在";
+        }
+
+        ApiResponse<Void> response = ApiResponse.error(400, message);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     /**

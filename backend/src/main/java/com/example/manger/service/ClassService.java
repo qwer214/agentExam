@@ -4,7 +4,6 @@ import com.example.manger.dto.ClassRequest;
 import com.example.manger.dto.ClassResponse;
 import com.example.manger.dto.PageResponse;
 import com.example.manger.entity.Class;
-import com.example.manger.entity.Major;
 import com.example.manger.entity.User;
 import com.example.manger.exception.BusinessException;
 import com.example.manger.exception.ErrorCode;
@@ -46,13 +45,18 @@ public class ClassService {
         if (classRepository.existsByClassCode(request.getClassCode())) {
             throw new BusinessException(ErrorCode.CLASS_CODE_EXISTS, "班级代码已存在");
         }
+
+        if (classRepository.existsByMajorIdAndGradeAndClassNumber(
+                request.getMajorId(), request.getGrade(), request.getClassNumber())) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "同一年级下该专业的班级序号已存在");
+        }
         
         // 检查专业是否存在
-        Major major = majorRepository.findById(request.getMajorId())
+        majorRepository.findById(request.getMajorId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MAJOR_NOT_FOUND, "专业不存在"));
         
         // 检查教师是否存在
-        User teacher = userRepository.findById(request.getTeacherId())
+        userRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "教师不存在"));
         
         Class classEntity = new Class();
@@ -79,13 +83,18 @@ public class ClassService {
             classRepository.existsByClassCode(request.getClassCode())) {
             throw new BusinessException(ErrorCode.CLASS_CODE_EXISTS, "班级代码已存在");
         }
+
+        if (classRepository.existsByMajorIdAndGradeAndClassNumberAndIdNot(
+                request.getMajorId(), request.getGrade(), request.getClassNumber(), id)) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "同一年级下该专业的班级序号已存在");
+        }
         
         // 检查专业是否存在
-        Major major = majorRepository.findById(request.getMajorId())
+        majorRepository.findById(request.getMajorId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MAJOR_NOT_FOUND, "专业不存在"));
         
         // 检查教师是否存在
-        User teacher = userRepository.findById(request.getTeacherId())
+        userRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "教师不存在"));
         
         BeanUtils.copyProperties(request, classEntity);
@@ -228,7 +237,7 @@ public class ClassService {
         Class classEntity = classRepository.findById(classId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CLASS_NOT_FOUND, "班级不存在"));
         
-        User student = userRepository.findById(studentId)
+        userRepository.findById(studentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "学生不存在"));
         
         // 检查班级是否已满

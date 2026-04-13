@@ -253,11 +253,11 @@ const handleDelete = async (row) => {
     )
     
     const response = await majorApi.deleteMajor(row.id)
-    if (response.data.code === 200) {
+    if (response.code === 200) {
       ElMessage.success('删除成功')
       loadMajorList()
     } else {
-      ElMessage.error(response.data.message || '删除失败')
+      ElMessage.error(response.message || '删除失败')
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -282,11 +282,11 @@ const handleBatchDelete = async () => {
     
     const ids = selectedMajors.value.map(item => item.id)
     const response = await majorApi.batchDeleteMajors(ids)
-    if (response.data.code === 200) {
+    if (response.code === 200) {
       ElMessage.success('批量删除成功')
       loadMajorList()
     } else {
-      ElMessage.error(response.data.message || '批量删除失败')
+      ElMessage.error(response.message || '批量删除失败')
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -311,12 +311,12 @@ const handleSubmit = async () => {
       response = await majorApi.createMajor(form)
     }
     
-    if (response.data.code === 200) {
+    if (response.code === 200) {
       ElMessage.success(form.id ? '更新成功' : '创建成功')
       dialogVisible.value = false
       loadMajorList()
     } else {
-      ElMessage.error(response.data.message || (form.id ? '更新失败' : '创建失败'))
+      ElMessage.error(response.message || (form.id ? '更新失败' : '创建失败'))
     }
   } catch (error) {
     console.error('Submit form error:', error)
