@@ -21,22 +21,6 @@
         </div>
         <h2>用户登录</h2>
         <p>欢迎回来</p>
-        <div class="login-tabs">
-          <el-button 
-            :type="loginType === 'password' ? 'primary' : ''" 
-            @click="loginType = 'password'"
-            size="small"
-          >
-            密码登录
-          </el-button>
-          <el-button 
-            :type="loginType === 'sms' ? 'primary' : ''" 
-            @click="loginType = 'sms'"
-            size="small"
-          >
-            短信登录
-          </el-button>
-        </div>
       </div>
       
       <el-form
@@ -46,77 +30,41 @@
         class="login-form"
         @submit.prevent="handleLogin"
       >
-        <!-- 密码登录 -->
-        <template v-if="loginType === 'password'">
-          <el-form-item prop="username">
-            <el-input
-              v-model="loginForm.username"
-              placeholder="请输入用户名"
-              prefix-icon="User"
-              size="large"
-            />
-          </el-form-item>
-          
-          <el-form-item prop="password">
-            <el-input
-              v-model="loginForm.password"
-              type="password"
-              placeholder="请输入密码"
-              prefix-icon="Lock"
-              size="large"
-              show-password
-            />
-          </el-form-item>
-          
-          <el-form-item prop="captcha">
-            <div class="captcha-container">
-              <el-input
-                v-model="loginForm.captcha"
-                placeholder="请输入验证码"
-                prefix-icon="Key"
-                size="large"
-                class="captcha-input"
-              />
-              <div class="captcha-image" @click="refreshCaptcha">
-                <img v-if="captchaUrl" :src="captchaUrl" alt="验证码" />
-                <span v-else>点击获取验证码</span>
-              </div>
-            </div>
-          </el-form-item>
-        </template>
+        <el-form-item prop="username">
+          <el-input
+            v-model="loginForm.username"
+            placeholder="请输入用户名"
+            prefix-icon="User"
+            size="large"
+          />
+        </el-form-item>
         
-        <!-- 短信登录 -->
-        <template v-if="loginType === 'sms'">
-          <el-form-item prop="phone">
+        <el-form-item prop="password">
+          <el-input
+            v-model="loginForm.password"
+            type="password"
+            placeholder="请输入密码"
+            prefix-icon="Lock"
+            size="large"
+            show-password
+          />
+        </el-form-item>
+        
+        <el-form-item prop="captcha">
+          <div class="captcha-container">
             <el-input
-              v-model="loginForm.phone"
-              placeholder="请输入手机号"
-              prefix-icon="Phone"
+              v-model="loginForm.captcha"
+              placeholder="请输入验证码"
+              prefix-icon="Key"
               size="large"
-              maxlength="11"
+              class="captcha-input"
             />
-          </el-form-item>
-          
-          <el-form-item prop="smsCode">
-            <div class="sms-code-input">
-              <el-input
-                v-model="loginForm.smsCode"
-                placeholder="请输入短信验证码"
-                prefix-icon="Message"
-                size="large"
-                maxlength="6"
-              />
-              <el-button
-                type="primary"
-                size="large"
-                :disabled="smsCountdown > 0 || !isPhoneValid"
-                @click="sendSmsCode"
-              >
-                {{ smsCountdown > 0 ? `${smsCountdown}s` : '获取验证码' }}
-              </el-button>
+            <div class="captcha-image" @click="refreshCaptcha">
+              <img v-if="captchaUrl" :src="captchaUrl" alt="验证码" />
+              <span v-else>点击获取验证码</span>
             </div>
-          </el-form-item>
-        </template>
+          </div>
+        </el-form-item>
         
         <el-form-item>
           <el-checkbox v-model="loginForm.rememberMe">记住我</el-checkbox>
@@ -144,7 +92,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { login, getCaptcha } from '../api/user'
@@ -153,109 +101,26 @@ const router = useRouter()
 const loginFormRef = ref()
 const loading = ref(false)
 const captchaUrl = ref('')
-const loginType = ref('password') // password 或 sms
-const smsCountdown = ref(0)
 
 const loginForm = reactive({
   username: '',
   password: '',
   captcha: '',
-  phone: '',
-  smsCode: '',
   rememberMe: false
 })
 
-// 手机号格式验证
-const isPhoneValid = computed(() => {
-  return /^1[3-9]\d{9}$/.test(loginForm.phone)
-})
-
 // 表单验证规则
-const loginRules = computed(() => {
-  const rules = {
-    username: [
-      { required: true, message: '请输入用户名', trigger: 'blur' }
-    ],
-    password: [
-      { required: true, message: '请输入密码', trigger: 'blur' }
-    ],
-    captcha: [
-      { required: true, message: '请输入验证码', trigger: 'blur' },
-      { min: 4, max: 6, message: '验证码长度在 4 到 6 个字符', trigger: 'blur' }
-    ],
-    phone: [
-      { required: true, message: '请输入手机号', trigger: 'blur' },
-      { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
-    ],
-    smsCode: [
-      { required: true, message: '请输入短信验证码', trigger: 'blur' },
-      { pattern: /^\d{4}$/, message: '请输入4位数字验证码', trigger: 'blur' }
-    ]
-  }
-  
-  // 根据登录类型返回不同的验证规则
-  if (loginType.value === 'password') {
-    return {
-      username: rules.username,
-      password: rules.password,
-      captcha: rules.captcha
-    }
-  } else {
-    return {
-      phone: rules.phone,
-      smsCode: rules.smsCode
-    }
-  }
-})
-
-// 发送短信验证码
-const sendSmsCode = async () => {
-  if (!isPhoneValid.value) {
-    ElMessage.error('请输入正确的手机号')
-    return
-  }
-  
-  try {
-    const response = await fetch('/api/auth/sms/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        phone: loginForm.phone,
-        type: 'login'
-      })
-    })
-    
-    const result = await response.json()
-    
-    if (result.code === 200) {
-      ElMessage.success('验证码发送成功')
-      startCountdown()
-      
-      // 测试时显示验证码
-      if (result.data && result.data.code) {
-        console.log('短信验证码:', result.data.code)
-        ElMessage.info(`验证码: ${result.data.code}`)
-      }
-    } else {
-      ElMessage.error(result.message || '发送失败')
-    }
-  } catch (error) {
-    console.error('发送验证码失败:', error)
-    ElMessage.error('发送验证码失败')
-  }
-}
-
-// 开始倒计时
-const startCountdown = () => {
-  smsCountdown.value = 60
-  const timer = setInterval(() => {
-    smsCountdown.value--
-    if (smsCountdown.value <= 0) {
-      clearInterval(timer)
-    }
-  }, 1000)
+const loginRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' }
+  ],
+  captcha: [
+    { required: true, message: '请输入验证码', trigger: 'blur' },
+    { min: 4, max: 6, message: '验证码长度在 4 到 6 个字符', trigger: 'blur' }
+  ]
 }
 
 // 获取验证码
@@ -278,52 +143,16 @@ const handleLogin = async () => {
     await loginFormRef.value.validate()
     loading.value = true
     
-    let response
-    
-    if (loginType.value === 'password') {
-      // 密码登录
-      const { username, password, captcha, rememberMe } = loginForm
-      const captchaId = localStorage.getItem('captchaId')
-      
-      response = await login({ 
-        username, 
-        password, 
-        captcha, 
-        captchaId,
-        rememberMe 
-      })
-    } else {
-      // 短信登录
-      const { phone, smsCode, rememberMe } = loginForm
-      
-      // 先验证短信验证码
-      const verifyResponse = await fetch('/api/auth/sms/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          phone,
-          code: smsCode,
-          type: 'login'
-        })
-      })
-      
-      const verifyResult = await verifyResponse.json()
-      if (verifyResult.code !== 200) {
-        throw new Error(verifyResult.message || '验证码验证失败')
-      }
-      
-      // 验证码验证成功后，使用手机号登录
-      response = await login({ 
-        username: phone, // 使用手机号作为用户名
-        password: '', // 短信登录不需要密码
-        captcha: '', // 短信登录不需要图形验证码
-        captchaId: '',
-        rememberMe,
-        loginType: 'sms' // 标识为短信登录
-      })
-    }
+    const { username, password, captcha, rememberMe } = loginForm
+    const captchaId = localStorage.getItem('captchaId')
+
+    const response = await login({ 
+      username, 
+      password, 
+      captcha, 
+      captchaId,
+      rememberMe 
+    })
     
     // 保存token和用户信息
     localStorage.setItem('token', response.data.token)
@@ -336,10 +165,7 @@ const handleLogin = async () => {
   } catch (error) {
     console.error('登录失败:', error)
     ElMessage.error(error.message || '登录失败')
-    // 密码登录失败时刷新验证码
-    if (loginType.value === 'password') {
-      refreshCaptcha()
-    }
+    refreshCaptcha()
   } finally {
     loading.value = false
   }
@@ -497,23 +323,4 @@ onMounted(() => {
   text-decoration: underline;
 }
 
-.login-tabs {
-  margin-top: 15px;
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-
-.sms-code-input {
-  display: flex;
-  gap: 10px;
-}
-
-.sms-code-input .el-input {
-  flex: 1;
-}
-
-.sms-code-input .el-button {
-  min-width: 120px;
-}
 </style>

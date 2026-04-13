@@ -8,7 +8,6 @@ import com.example.manger.service.CaptchaService;
 import com.example.manger.service.SmsService;
 import com.example.manger.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,7 +46,7 @@ public class AuthController {
      * 用户登录
      */
     @PostMapping("/login")
-    @Operation(summary = "用户登录", description = "用户通过用户名密码或短信验证码登录")
+    @Operation(summary = "用户登录", description = "用户通过用户名密码登录")
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "登录成功"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "参数错误或验证码错误"),
@@ -112,17 +111,17 @@ public class AuthController {
      * 发送短信验证码
      */
     @PostMapping("/sms/send")
-    @Operation(summary = "发送短信验证码", description = "发送短信验证码到指定手机号，支持注册和登录两种类型")
+    @Operation(summary = "发送短信验证码", description = "发送短信验证码到指定手机号，仅用于注册")
     public ApiResponse<Map<String, Object>> sendSmsCode(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
         try {
             String phone = request.get("phone");
-            String type = request.get("type"); // register 或 login
+            String type = request.get("type"); // register
             
             if (phone == null || phone.trim().isEmpty()) {
                 return ApiResponse.error("手机号不能为空");
             }
             
-            if (type == null || (!type.equals("register") && !type.equals("login"))) {
+            if (type == null || !type.equals("register")) {
                 return ApiResponse.error("验证码类型无效");
             }
             
@@ -147,31 +146,4 @@ public class AuthController {
         }
     }
     
-    /**
-     * 验证短信验证码
-     */
-    @PostMapping("/sms/verify")
-    @Operation(summary = "验证短信验证码", description = "验证短信验证码是否正确且未过期")
-    public ApiResponse<Boolean> verifySmsCode(@RequestBody Map<String, String> request) {
-        try {
-            String phone = request.get("phone");
-            String code = request.get("code");
-            String type = request.get("type");
-            
-            if (phone == null || code == null || type == null) {
-                return ApiResponse.error("参数不完整");
-            }
-            
-            boolean isValid = smsService.verifySmsCode(phone, code, type);
-            
-            if (isValid) {
-                return ApiResponse.success("验证码验证成功", true);
-            } else {
-                return ApiResponse.error("验证码错误或已过期");
-            }
-            
-        } catch (Exception e) {
-            return ApiResponse.error("验证码验证失败: " + e.getMessage());
-        }
-    }
 }

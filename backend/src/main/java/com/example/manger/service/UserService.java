@@ -11,6 +11,7 @@ import com.example.manger.repository.UserRepository;
 import com.example.manger.repository.UserSessionRepository;
 import com.example.manger.util.JwtUtil;
 import com.example.manger.util.PasswordUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -156,7 +157,10 @@ public class UserService {
         UserLoginDTO userDTO = dtoConverter.convertToLoginDTO(user);
 
         // 转换 DTO 为 Map（无循环关联，不会栈溢出）
-        Map<String, Object> userStore = redisObjectMapper.convertValue(userDTO, Map.class);
+        Map<String, Object> userStore = redisObjectMapper.convertValue(
+                userDTO,
+                new TypeReference<Map<String, Object>>() {}
+        );
 
         // 存储会话至 Redis（使用同样的 TTL）
         jwtUtil.storeSessionInRedis(token, userStore, ttlSeconds);

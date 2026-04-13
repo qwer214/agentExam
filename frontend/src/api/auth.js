@@ -26,24 +26,6 @@ export function getCaptcha() {
   })
 }
 
-// 发送短信验证码
-export function sendSmsCode(phone) {
-  return request({
-    url: '/api/sms/send',
-    method: 'post',
-    data: { phone }
-  })
-}
-
-// 短信登录
-export function smsLogin(data) {
-  return request({
-    url: '/api/auth/sms-login',
-    method: 'post',
-    data
-  })
-}
-
 // 用户登出
 export function logout() {
   return request({
