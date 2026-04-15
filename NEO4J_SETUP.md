@@ -27,19 +27,6 @@ https://neo4j.com/download/
 cypher-shell -u neo4j -p your_password < OnlineExam/backend/neo4j.cypher
 ```
 
-## 配置 Spring AI 连接
-
-修改 `Spring AI/src/main/resources/application.yml`：
-
-```yaml
-spring:
-  neo4j:
-    uri: bolt://127.0.0.1:7687
-    authentication:
-      username: neo4j
-      password: your_password  # 修改为您的密码
-```
-
 ## 验证数据
 
 在 Neo4j Browser 中执行：
