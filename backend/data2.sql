@@ -648,252 +648,26 @@ CREATE TABLE `users` (
 
 
 /*
-  data3 测试数据：各表 3～10 条；登录密码均为 123456（与 PasswordUtil：SHA-256(salt_utf8 + password_utf8) 后 Base64）
+  最小测试数据：仅保留管理员与教师两个账号
+  登录密码均为 123456（与 PasswordUtil：SHA-256(salt_utf8 + password_utf8) 后 Base64）
   盐值: Data3TestSalt_32bytes___________
 */
 
-/*Data for the table `majors` */
-
-insert  into `majors`(`id`,`major_code`,`major_name`,`description`,`is_active`,`created_at`,`updated_at`) values 
-(1,'TEST-SE','测试-软件工程','测试专业数据',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,'TEST-CS','测试-计算机科学','测试专业数据',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'TEST-AI','测试-人工智能','测试专业数据',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,'TEST-IS','测试-信息安全','测试专业数据',1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
+/*Data for the table `roles` */
+insert into `roles`(`id`,`role_name`,`role_code`,`description`,`is_active`,`create_time`,`update_time`) values
+(1,'超级管理员','SUPER_ADMIN','系统默认超级管理员角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
+(6,'学生','USER','系统默认学生角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
+(7,'教师','TEACHER','系统默认教师角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
 
 /*Data for the table `users` */
-
-insert  into `users`(`id`,`name`,`username`,`password`,`email`,`salt`,`is_active`,`last_login_time`,`create_time`,`update_time`,`phone`,`class_id`) values 
-(1,'测试管理员','admin1','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','admin1@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,NULL),
-(2,'测试教师','teacher1','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','teacher1@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,NULL),
-(3,'测试学生一','student1','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student1@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138001',1),
-(4,'测试学生二','student2','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student2@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138002',1),
-(5,'测试学生三','student3','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student3@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138003',1),
-(6,'测试学生四','student4','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student4@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138004',1),
-(7,'测试学生五','student5','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student5@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138005',1),
-(8,'测试学生六','student6','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student6@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138006',1),
-(9,'测试学生七','student7','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student7@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138007',1),
-(10,'测试学生八','student8','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','student8@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00','13800138008',1);
-
-/*Data for the table `roles` */
-
-insert  into `roles`(`id`,`role_name`,`role_code`,`description`,`is_active`,`create_time`,`update_time`) values 
-(1,'超级管理员','SUPER_ADMIN','测试角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(6,'普通用户','USER','测试角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(7,'教师','TEACHER','测试角色',1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `classes` */
-
-insert  into `classes`(`id`,`class_code`,`class_name`,`grade`,`major_id`,`class_number`,`teacher_id`,`description`,`max_students`,`current_students`,`is_active`,`created_at`,`updated_at`) values 
-(1,'TEST-CLS-01','测试1班','2022',1,1,2,'测试班级',50,8,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,'TEST-CLS-02','测试2班','2022',1,2,2,'测试班级',50,0,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'TEST-CLS-AI','测试人工智能班','2024',3,1,2,'测试班级',50,0,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `courses` */
-
-insert  into `courses`(`id`,`course_code`,`course_name`,`description`,`teacher_id`,`semester`,`academic_year`,`credits`,`is_active`,`created_at`,`updated_at`) values 
-(1,'TEST-C01','测试课程-程序设计基础','测试课程描述',2,'2026春季','2025-2026',3,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,'TEST-C02','测试课程-数据结构','测试课程描述',2,'2026春季','2025-2026',4,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'TEST-C03','测试课程-数据库','测试课程描述',2,'2026春季','2025-2026',3,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,'TEST-C04','测试课程-网络','测试课程描述',2,'2026春季','2025-2026',3,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,'TEST-C05','测试课程-机器学习导论','测试课程描述',2,'2026春季','2025-2026',4,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `menus` */
-
-insert  into `menus`(`id`,`menu_name`,`menu_code`,`parent_id`,`menu_type`,`path`,`component`,`icon`,`sort_order`,`is_active`,`description`,`create_time`,`update_time`) values 
-(1,'系统管理','system',NULL,'menu','/admin',NULL,'Setting',1,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'仪表盘','dashboard',1,'menu','/admin/dashboard','admin/Dashboard','House',1,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,'用户管理','user_management',1,'menu','/admin/users','admin/UserManagement','User',2,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,'角色管理','role_management',1,'menu','/admin/roles','admin/RoleManagement','UserFilled',3,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(6,'权限管理','permission_management',1,'menu','/admin/permissions','admin/PermissionManagement','Lock',4,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(7,'菜单管理','menu_management',1,'menu','/admin/menus','admin/MenuManagement','Menu',5,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(10,'个人资料','user_profile',1,'menu','/user/profile','user/Profile','User',6,1,'测试菜单','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(11,'新增用户','user:create',4,'button',NULL,NULL,NULL,1,1,'测试按钮','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(12,'编辑用户','user:edit',4,'button',NULL,NULL,NULL,2,1,'测试按钮','2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(13,'删除用户','user:delete',4,'button',NULL,NULL,NULL,3,1,'测试按钮','2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `permissions` */
-
-insert  into `permissions`(`id`,`permission_name`,`permission_code`,`resource_type`,`action`,`description`,`is_active`,`create_time`) values 
-(1,'查看系统配置','system:config:read','system','read','测试权限',1,'2026-04-12 10:00:00'),
-(2,'修改系统配置','system:config:update','system','update','测试权限',1,'2026-04-12 10:00:00'),
-(3,'查看系统日志','system:log:read','system','read','测试权限',1,'2026-04-12 10:00:00'),
-(4,'创建用户','user:create','user','create','测试权限',1,'2026-04-12 10:00:00'),
-(5,'查看用户','user:read','user','read','测试权限',1,'2026-04-12 10:00:00'),
-(6,'修改用户','user:update','user','update','测试权限',1,'2026-04-12 10:00:00'),
-(7,'删除用户','user:delete','user','delete','测试权限',1,'2026-04-12 10:00:00'),
-(8,'分配角色','user:role:assign','user','update','测试权限',1,'2026-04-12 10:00:00'),
-(9,'重置密码','user:password:reset','user','update','测试权限',1,'2026-04-12 10:00:00'),
-(10,'创建角色','role:create','role','create','测试权限',1,'2026-04-12 10:00:00');
-
-/*Data for the table `role_menus` */
-
-insert  into `role_menus`(`id`,`role_id`,`menu_id`,`create_time`) values 
-(1,1,1,'2026-04-12 10:00:00'),
-(2,1,3,'2026-04-12 10:00:00'),
-(3,1,4,'2026-04-12 10:00:00'),
-(4,1,5,'2026-04-12 10:00:00'),
-(5,1,6,'2026-04-12 10:00:00'),
-(6,1,7,'2026-04-12 10:00:00'),
-(7,1,10,'2026-04-12 10:00:00'),
-(8,1,11,'2026-04-12 10:00:00'),
-(9,1,12,'2026-04-12 10:00:00'),
-(10,1,13,'2026-04-12 10:00:00');
-
-/*Data for the table `role_permissions` */
-
-insert  into `role_permissions`(`id`,`role_id`,`permission_id`,`create_time`) values 
-(1,1,1,'2026-04-12 10:00:00'),
-(2,1,2,'2026-04-12 10:00:00'),
-(3,1,3,'2026-04-12 10:00:00'),
-(4,1,4,'2026-04-12 10:00:00'),
-(5,1,5,'2026-04-12 10:00:00'),
-(6,1,6,'2026-04-12 10:00:00'),
-(7,1,7,'2026-04-12 10:00:00'),
-(8,1,8,'2026-04-12 10:00:00'),
-(9,1,9,'2026-04-12 10:00:00'),
-(10,1,10,'2026-04-12 10:00:00');
-
-/*Data for the table `question_tags` */
-
-insert  into `question_tags`(`id`,`name`,`color`,`description`,`is_active`,`created_at`,`updated_at`) values 
-(23,'基础题','#67C23A','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(24,'重点题','#E6A23C','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(25,'难点题','#F56C6C','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(26,'综合题','#909399','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(27,'真题','#409EFF','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(28,'模拟题','#9C27B0','测试标签',1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `knowledge_points` */
-
-insert  into `knowledge_points`(`id`,`name`,`description`,`parent_id`,`level`,`sort_order`,`is_active`,`created_at`,`updated_at`) values 
-(50,'计算机基础','测试知识点',NULL,1,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(51,'编程语言','测试知识点',NULL,1,2,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(52,'数据结构','测试知识点',NULL,1,3,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(53,'数据库','测试知识点',NULL,1,4,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(54,'网络技术','测试知识点',NULL,1,5,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(55,'软件工程','测试知识点',NULL,1,6,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(56,'Java基础','测试知识点',51,2,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(57,'Python基础','测试知识点',51,2,2,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `questions` */
-
-insert  into `questions`(`id`,`title`,`content`,`images`,`type`,`difficulty`,`points`,`options`,`correct_answer`,`programming_language`,`test_cases`,`tags`,`explanation`,`is_active`,`created_by`,`created_at`,`updated_at`) values 
-(1,'测试单选题','下列哪项是 Java 关键字？',NULL,'SINGLE_CHOICE','EASY',2,'[{\"key\":\"A\",\"content\":\"class\",\"correct\":1},{\"key\":\"B\",\"content\":\"ClassName\",\"correct\":0}]','class',NULL,NULL,'基础题','测试解析',1,2,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,'测试多选题','下列哪些是线性结构？',NULL,'MULTIPLE_CHOICE','MEDIUM',3,'[{\"key\":\"A\",\"content\":\"数组\",\"correct\":1},{\"key\":\"B\",\"content\":\"链表\",\"correct\":1},{\"key\":\"C\",\"content\":\"图\",\"correct\":0}]','数组;链表',NULL,NULL,'重点题','测试解析',1,2,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'测试判断题','数据库事务具有 ACID 特性。',NULL,'TRUE_FALSE','EASY',1,'[{\"key\":\"A\",\"content\":\"对\",\"correct\":1},{\"key\":\"B\",\"content\":\"错\",\"correct\":0}]','对',NULL,NULL,'基础题','测试解析',1,2,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,'测试主观题','简述时间复杂度含义。',NULL,'SUBJECTIVE','MEDIUM',5,NULL,'',NULL,NULL,'综合题','测试解析',1,2,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,'测试填空题','Java 中声明常量的关键字是____。',NULL,'FILL_BLANK','EASY',2,NULL,'final',NULL,NULL,'基础题','测试解析',1,2,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `question_knowledge_points` */
-
-insert  into `question_knowledge_points`(`id`,`question_id`,`knowledge_point_id`,`is_active`,`created_at`,`updated_at`) values 
-(1,1,56,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,2,52,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,3,53,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,4,52,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,5,56,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `question_courses` */
-
-insert  into `question_courses`(`id`,`question_id`,`course_id`,`is_active`,`created_at`,`updated_at`) values 
-(1,1,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,2,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,3,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,4,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,5,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `papers` */
-
-insert  into `papers`(`id`,`paper_code`,`paper_name`,`description`,`class_id`,`course_id`,`questions`,`teacher_id`,`total_questions`,`total_points`,`duration_minutes`,`difficulty_distribution`,`question_type_distribution`,`is_active`,`created_at`,`updated_at`) values 
-(1,'TEST-PAPER-001','测试试卷A','测试试卷',1,1,'[{\"points\":2,\"questionId\":1,\"questionOrder\":1},{\"points\":3,\"questionId\":2,\"questionOrder\":2},{\"points\":1,\"questionId\":3,\"questionOrder\":3},{\"points\":5,\"questionId\":4,\"questionOrder\":4},{\"points\":2,\"questionId\":5,\"questionOrder\":5}]',2,5,13,60,'{\"EASY\":2,\"MEDIUM\":2,\"HARD\":1}','{\"SINGLE_CHOICE\":1,\"MULTIPLE_CHOICE\":1,\"TRUE_FALSE\":1,\"SUBJECTIVE\":1,\"FILL_BLANK\":1}',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,'TEST-PAPER-002','测试试卷B','测试试卷',2,2,'[{\"points\":2,\"questionId\":1,\"questionOrder\":1},{\"points\":3,\"questionId\":2,\"questionOrder\":2},{\"points\":1,\"questionId\":3,\"questionOrder\":3}]',2,3,6,60,'{\"EASY\":2,\"MEDIUM\":1}','{\"SINGLE_CHOICE\":1,\"MULTIPLE_CHOICE\":1,\"TRUE_FALSE\":1}',1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,'TEST-PAPER-003','测试试卷C','测试试卷',3,5,'[{\"points\":2,\"questionId\":1,\"questionOrder\":1},{\"points\":5,\"questionId\":4,\"questionOrder\":2}]',2,2,7,45,'{\"EASY\":1,\"MEDIUM\":1}','{\"SINGLE_CHOICE\":1,\"SUBJECTIVE\":1}',1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `class_courses` */
-
-insert  into `class_courses`(`id`,`class_id`,`course_id`,`semester`,`academic_year`,`is_active`,`created_at`) values 
-(1,1,1,'2026春季','2025-2026',1,'2026-04-12 10:00:00'),
-(2,1,2,'2026春季','2025-2026',1,'2026-04-12 10:00:00'),
-(3,2,1,'2026春季','2025-2026',1,'2026-04-12 10:00:00'),
-(4,2,3,'2026春季','2025-2026',1,'2026-04-12 10:00:00'),
-(5,3,5,'2026春季','2025-2026',1,'2026-04-12 10:00:00');
-
-/*Data for the table `teacher_courses` */
-
-insert  into `teacher_courses`(`id`,`teacher_id`,`course_id`,`is_active`,`created_at`,`updated_at`) values 
-(1,2,1,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,2,2,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,2,3,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(4,2,4,1,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(5,2,5,1,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `exams` */
-
-insert  into `exams`(`id`,`exam_code`,`exam_name`,`description`,`paper_id`,`class_id`,`teacher_id`,`course_id`,`start_time`,`end_time`,`duration_minutes`,`max_attempts`,`is_random_order`,`is_random_options`,`allow_review`,`status`,`is_active`,`created_at`,`updated_at`,`student_count`,`participated_count`) values 
-(1,'TEST-EXAM-001','测试考试-期中A','测试考试',1,1,2,1,'2026-04-20 09:00:00','2026-04-20 11:00:00',120,1,1,1,1,'SCHEDULED',1,'2026-04-12 10:00:00','2026-04-12 10:00:00',8,0),
-(2,'TEST-EXAM-002','测试考试-期中B','测试考试',2,2,2,2,'2026-04-21 09:00:00','2026-04-21 11:00:00',90,1,1,1,1,'DRAFT',1,'2026-04-12 10:00:00','2026-04-12 10:00:00',0,0),
-(3,'TEST-EXAM-003','测试考试-随堂C','测试考试',3,3,2,5,'2026-04-22 14:00:00','2026-04-22 15:30:00',90,1,1,1,1,'DRAFT',1,'2026-04-12 10:00:00','2026-04-12 10:00:00',0,0);
-
-/*Data for the table `student_classes` */
-
-insert  into `student_classes`(`id`,`student_id`,`class_id`,`enrolled_at`,`is_active`,`created_at`) values 
-(1,3,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(2,4,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(3,5,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(4,6,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(5,7,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(6,8,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(7,9,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00'),
-(8,10,1,'2026-04-12 10:00:00',1,'2026-04-12 10:00:00');
+insert into `users`(`id`,`name`,`username`,`password`,`email`,`salt`,`is_active`,`last_login_time`,`create_time`,`update_time`,`phone`,`class_id`) values
+(1,'管理员','admin1','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','admin1@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,NULL),
+(2,'教师','teacher1','5bTGjpEAHZN5yHsgiAA4c/oUAN9xbtF3oZLBNFKHBbg=','teacher1@test.local','Data3TestSalt_32bytes___________',1,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,NULL);
 
 /*Data for the table `user_roles` */
-
-insert  into `user_roles`(`id`,`user_id`,`role_id`,`create_time`) values 
+insert into `user_roles`(`id`,`user_id`,`role_id`,`create_time`) values
 (1,1,1,'2026-04-12 10:00:00'),
-(2,2,7,'2026-04-12 10:00:00'),
-(3,3,6,'2026-04-12 10:00:00'),
-(4,4,6,'2026-04-12 10:00:00'),
-(5,5,6,'2026-04-12 10:00:00'),
-(6,6,6,'2026-04-12 10:00:00'),
-(7,7,6,'2026-04-12 10:00:00'),
-(8,8,6,'2026-04-12 10:00:00'),
-(9,9,6,'2026-04-12 10:00:00'),
-(10,10,6,'2026-04-12 10:00:00');
-
-/*Data for the table `sms_codes` */
-
-insert  into `sms_codes`(`id`,`phone`,`code`,`type`,`is_used`,`expire_time`,`create_time`,`used_time`,`ip_address`,`user_agent`) values 
-(1,'13800138901','123456','register',0,'2026-04-13 10:00:00','2026-04-12 10:00:00',NULL,'127.0.0.1','test'),
-(2,'13800138902','234567','login',0,'2026-04-13 10:00:00','2026-04-12 10:00:00',NULL,'127.0.0.1','test'),
-(3,'13800138903','345678','register',0,'2026-04-13 10:00:00','2026-04-12 10:00:00',NULL,'127.0.0.1','test');
-
-/*Data for the table `student_exams` */
-
-insert  into `student_exams`(`id`,`exam_id`,`student_id`,`attempt_number`,`start_time`,`submit_time`,`total_score`,`status`,`time_spent_minutes`,`is_active`,`created_at`,`updated_at`,`is_graded`,`graded_at`,`exam_start_client_ip`) values 
-(1,1,3,1,NULL,NULL,NULL,'NOT_STARTED',NULL,1,'2026-04-12 10:00:00','2026-04-12 10:00:00',0,NULL,NULL),
-(2,1,4,1,NULL,NULL,NULL,'NOT_STARTED',NULL,1,'2026-04-12 10:00:00','2026-04-12 10:00:00',0,NULL,NULL),
-(3,1,5,1,NULL,NULL,NULL,'NOT_STARTED',NULL,1,'2026-04-12 10:00:00','2026-04-12 10:00:00',0,NULL,NULL);
-
-/*Data for the table `student_answers` */
-
-insert  into `student_answers`(`id`,`student_exam_id`,`answer_content`,`paper_content`,`ip_address`,`created_at`,`updated_at`,`total_score`,`is_graded`,`graded_at`) values 
-(1,1,'{}',NULL,'127.0.0.1','2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,0,NULL),
-(2,2,'{}',NULL,'127.0.0.1','2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,0,NULL),
-(3,3,'{}',NULL,'127.0.0.1','2026-04-12 10:00:00','2026-04-12 10:00:00',NULL,0,NULL);
-
-/*Data for the table `grading_results` */
-
-insert  into `grading_results`(`id`,`exam_id`,`student_id`,`student_exam_id`,`exam_name`,`student_name`,`exam_start_time`,`grading_data`,`total_score`,`is_grading_completed`,`graded_at`,`graded_by`,`created_at`,`updated_at`) values 
-(1,1,3,1,'测试考试-期中A','测试学生一','2026-04-20 09:00:00','{}',0.00,0,NULL,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(2,1,4,2,'测试考试-期中A','测试学生二','2026-04-20 09:00:00','{}',0.00,0,NULL,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00'),
-(3,1,5,3,'测试考试-期中A','测试学生三','2026-04-20 09:00:00','{}',0.00,0,NULL,NULL,'2026-04-12 10:00:00','2026-04-12 10:00:00');
-
-/*Data for the table `user_sessions` */
-
-insert  into `user_sessions`(`id`,`user_id`,`session_token`,`refresh_token`,`ip_address`,`user_agent`,`is_active`,`expires_at`,`create_time`) values 
-(1,1,'test-session-token-admin-1','test-refresh-1','127.0.0.1','test-agent',0,'2026-05-12 10:00:00','2026-04-12 10:00:00'),
-(2,2,'test-session-token-teacher-1','test-refresh-2','127.0.0.1','test-agent',0,'2026-05-12 10:00:00','2026-04-12 10:00:00'),
-(3,3,'test-session-token-student-1','test-refresh-3','127.0.0.1','test-agent',0,'2026-05-12 10:00:00','2026-04-12 10:00:00');
+(2,2,7,'2026-04-12 10:00:00');
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
