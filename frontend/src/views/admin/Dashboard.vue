@@ -86,6 +86,10 @@
           <template #header>
             <div class="card-header">
               <span>系统信息</span>
+              <el-button type="info" size="small" plain @click="openSwagger">
+                <el-icon><Document /></el-icon>
+                API文档
+              </el-button>
             </div>
           </template>
           <div class="system-info">
@@ -115,7 +119,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { User, UserFilled, Lock, Check } from '@element-plus/icons-vue'
+import { User, UserFilled, Lock, Check, Document } from '@element-plus/icons-vue'
 import { getDashboardStats } from '@/api/user'
 
 const stats = ref({
@@ -130,6 +134,10 @@ const recentUsers = ref([])
 const systemInfo = ref({
   uptime: '2天3小时'
 })
+
+const openSwagger = () => {
+  window.open('http://localhost:3000/swagger', '_blank')
+}
 
 // 加载仪表盘数据
 const loadDashboardData = async () => {

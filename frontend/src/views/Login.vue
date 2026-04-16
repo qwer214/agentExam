@@ -1,92 +1,83 @@
 <template>
   <div class="login-container app-auth">
-    <div class="login-box app-card app-auth__panel">
-      <!-- Swagger 开发者工具按钮 -->
-      <div class="developer-tools">
-        <el-button 
-          type="info" 
-          size="small" 
-          @click="openSwagger"
-          icon="Document"
-          plain
-        >
-          API文档
-        </el-button>
-      </div>
-      
-      <div class="login-header">
-        <div class="logo">
-          <div class="logo-icon app-brand-icon">考</div>
-          <div class="logo-text">在线考试系统</div>
-        </div>
-        <h2>用户登录</h2>
-        <p>欢迎回来</p>
-      </div>
-      
-      <el-form
-        ref="loginFormRef"
-        :model="loginForm"
-        :rules="loginRules"
-        class="login-form"
-        @submit.prevent="handleLogin"
-      >
-        <el-form-item prop="username">
-          <el-input
-            v-model="loginForm.username"
-            placeholder="请输入用户名"
-            prefix-icon="User"
-            size="large"
-          />
-        </el-form-item>
-        
-        <el-form-item prop="password">
-          <el-input
-            v-model="loginForm.password"
-            type="password"
-            placeholder="请输入密码"
-            prefix-icon="Lock"
-            size="large"
-            show-password
-          />
-        </el-form-item>
-        
-        <el-form-item prop="captcha">
-          <div class="captcha-container">
-            <el-input
-              v-model="loginForm.captcha"
-              placeholder="请输入验证码"
-              prefix-icon="Key"
-              size="large"
-              class="captcha-input"
-            />
-            <div class="captcha-image" @click="refreshCaptcha">
-              <img v-if="captchaUrl" :src="captchaUrl" alt="验证码" />
-              <span v-else>点击获取验证码</span>
-            </div>
+    <div class="login-bg" aria-hidden="true" />
+
+    <div class="login-side">
+      <div class="login-box app-card app-auth__panel">
+        <div class="login-header">
+          <div class="logo">
+            <div class="logo-icon app-brand-icon">考</div>
+            <div class="logo-text">在线考试系统</div>
           </div>
-        </el-form-item>
-        
-        <el-form-item>
-          <el-checkbox v-model="loginForm.rememberMe">记住我</el-checkbox>
-        </el-form-item>
-        
-        <el-form-item>
-          <el-button
-            type="primary"
-            size="large"
-            class="login-btn"
-            :loading="loading"
-            @click="handleLogin"
-          >
-            立即登录
-          </el-button>
-        </el-form-item>
-        
-        <div class="register-link">
-          还没有账号？
-          <router-link to="/register">立即注册</router-link>
+          <h2>用户登录</h2>
+          <p>欢迎回来</p>
         </div>
-      </el-form>
+        
+        <el-form
+          ref="loginFormRef"
+          :model="loginForm"
+          :rules="loginRules"
+          class="login-form"
+          @submit.prevent="handleLogin"
+        >
+          <el-form-item prop="username">
+            <el-input
+              v-model="loginForm.username"
+              placeholder="请输入用户名"
+              prefix-icon="User"
+              size="large"
+            />
+          </el-form-item>
+          
+          <el-form-item prop="password">
+            <el-input
+              v-model="loginForm.password"
+              type="password"
+              placeholder="请输入密码"
+              prefix-icon="Lock"
+              size="large"
+              show-password
+            />
+          </el-form-item>
+          
+          <el-form-item prop="captcha">
+            <div class="captcha-container">
+              <el-input
+                v-model="loginForm.captcha"
+                placeholder="请输入验证码"
+                prefix-icon="Key"
+                size="large"
+                class="captcha-input"
+              />
+              <div class="captcha-image" @click="refreshCaptcha">
+                <img v-if="captchaUrl" :src="captchaUrl" alt="验证码" />
+                <span v-else>点击获取验证码</span>
+              </div>
+            </div>
+          </el-form-item>
+          
+          <el-form-item>
+            <el-checkbox v-model="loginForm.rememberMe">记住我</el-checkbox>
+          </el-form-item>
+          
+          <el-form-item>
+            <el-button
+              type="primary"
+              size="large"
+              class="login-btn"
+              :loading="loading"
+              @click="handleLogin"
+            >
+              立即登录
+            </el-button>
+          </el-form-item>
+          
+          <div class="register-link">
+            还没有账号？
+            <router-link to="/register">立即注册</router-link>
+          </div>
+        </el-form>
+      </div>
     </div>
   </div>
 </template>
@@ -188,11 +179,6 @@ const checkSavedLoginInfo = () => {
   })
 }
 
-// 打开Swagger API文档
-const openSwagger = () => {
-  window.open('http://localhost:3000/swagger', '_blank')
-}
-
 // 页面加载时获取验证码和检查登录状态
 onMounted(() => {
   refreshCaptcha()
@@ -202,18 +188,51 @@ onMounted(() => {
 
 <style scoped>
 .login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
   background: transparent;
+}
+
+.login-bg {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(1000px 600px at 20% 20%, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0) 60%),
+    radial-gradient(900px 520px at 70% 60%, rgba(124, 58, 237, 0.20) 0%, rgba(124, 58, 237, 0) 62%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.0));
+}
+
+.login-bg::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.login-side {
+  width: 540px;
+  flex: 0 0 540px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 48px;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  border-left: 1px solid rgba(17, 24, 39, 0.08);
 }
 
 .login-box {
   position: relative;
-}
-
-.developer-tools {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  z-index: 10;
+  width: 100%;
+  max-width: 420px;
 }
 
 .login-header {

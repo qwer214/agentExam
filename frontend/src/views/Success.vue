@@ -160,6 +160,11 @@ onMounted(() => {
 <style scoped>
 .success-container {
   background: transparent;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
 }
 
 .success-box {
