@@ -208,6 +208,10 @@
                      style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #e4e7ed;">
                   <span style="color: #f56c6c; font-size: 12px;">实际输出：</span>
                   <pre style="display: inline-block; margin: 0; padding: 4px 8px; background: #fef0f0; border-radius: 2px; font-family: 'Consolas', 'Monaco', 'Courier New', monospace; font-size: 12px; color: #f56c6c;">{{ testCaseResults[index][testCaseIndex].actualOutput || '(无)' }}</pre>
+                  <div v-if="testCaseResults[index][testCaseIndex].error" style="margin-top: 6px;">
+                    <span style="color: #e6a23c; font-size: 12px;">错误信息：</span>
+                    <pre style="margin: 4px 0 0; padding: 4px 8px; background: #fdf6ec; border-radius: 2px; white-space: pre-wrap; word-break: break-word; font-family: 'Consolas', 'Monaco', 'Courier New', monospace; font-size: 12px; color: #e6a23c;">{{ testCaseResults[index][testCaseIndex].error }}</pre>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1466,11 +1470,13 @@ const submitExam = async () => {
       allAnswers[key] = essayAnswers.value[key]
     })
     
-    // 程序题答案已在selectedAnswers中（通过编辑器onDidChangeModelContent同步），无需单独处理
-    // 但确保从programmingAnswers中也获取答案，以防万一
+    // 程序题答案统一按 “LANGUAGE:code” 提交，避免教师端解析时把代码内容误判成语言
     Object.keys(programmingAnswers.value).forEach(key => {
-      if (!allAnswers[key] && programmingAnswers.value[key]) {
-        allAnswers[key] = [programmingAnswers.value[key]]
+      const questionIndex = parseInt(key)
+      const question = questions.value[questionIndex]
+      if (question && question.questionType === 'PROGRAMMING' && programmingAnswers.value[key]) {
+        const language = selectedLanguages.value[questionIndex] || question.programmingLanguage || 'JAVA'
+        allAnswers[key] = [`${language}:${programmingAnswers.value[key]}`]
       }
     })
     
@@ -1478,15 +1484,20 @@ const submitExam = async () => {
     
     // 准备试卷内容（包含题目和选项顺序）
     const paperContent = {
-      questions: questions.value.map(q => ({
-        questionId: q.questionId,
-        questionOrder: q.questionOrder,
-        questionType: q.questionType,
-        questionContent: q.questionText || q.questionContent,  // 题目内容
-        points: q.points,
-        options: q.options || []
-        // 不存储答案（answers），避免重复和格式问题
-      }))
+      questions: questions.value.map((q, index) => {
+        const questionData = {
+          questionId: q.questionId,
+          questionOrder: q.questionOrder,
+          questionType: q.questionType,
+          questionContent: q.questionText || q.questionContent,
+          points: q.points,
+          options: q.options || []
+        }
+        if (q.questionType === 'PROGRAMMING') {
+          questionData.selectedLanguage = selectedLanguages.value[index] || q.programmingLanguage || 'JAVA'
+        }
+        return questionData
+      })
     }
     
     const submitData = {
@@ -1558,17 +1569,33 @@ const autoSubmitOnTimeUp = async () => {
     Object.keys(essayAnswers.value).forEach(key => {
       allAnswers[key] = essayAnswers.value[key]
     })
+
+    // 程序题答案统一按 “LANGUAGE:code” 提交
+    Object.keys(programmingAnswers.value).forEach(key => {
+      const questionIndex = parseInt(key)
+      const question = questions.value[questionIndex]
+      if (question && question.questionType === 'PROGRAMMING' && programmingAnswers.value[key]) {
+        const language = selectedLanguages.value[questionIndex] || question.programmingLanguage || 'JAVA'
+        allAnswers[key] = [`${language}:${programmingAnswers.value[key]}`]
+      }
+    })
     
     // 准备试卷内容（包含题目和选项顺序）
     const paperContent = {
-      questions: questions.value.map(q => ({
-        questionId: q.questionId,
-        questionOrder: q.questionOrder,
-        questionType: q.questionType,
-        questionContent: q.questionText || q.questionContent,
-        points: q.points,
-        options: q.options || []
-      }))
+      questions: questions.value.map((q, index) => {
+        const questionData = {
+          questionId: q.questionId,
+          questionOrder: q.questionOrder,
+          questionType: q.questionType,
+          questionContent: q.questionText || q.questionContent,
+          points: q.points,
+          options: q.options || []
+        }
+        if (q.questionType === 'PROGRAMMING') {
+          questionData.selectedLanguage = selectedLanguages.value[index] || q.programmingLanguage || 'JAVA'
+        }
+        return questionData
+      })
     }
     
     const submitData = {

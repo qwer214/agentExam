@@ -8,18 +8,20 @@ import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.model.*;
 import com.github.dockerjava.core.DefaultDockerClientConfig;
 import com.github.dockerjava.core.DockerClientImpl;
+import com.github.dockerjava.core.command.PullImageResultCallback;
 import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 代码执行服务（使用 Docker）
@@ -44,6 +46,11 @@ public class CodeExecutionService {
      * Docker 客户端
      */
     private DockerClient dockerClient;
+
+    /**
+     * 已确认存在的镜像缓存，避免重复 inspect / pull
+     */
+    private final Set<String> readyImages = ConcurrentHashMap.newKeySet();
 
     /**
      * 初始化 Docker 客户端（延迟初始化）
@@ -72,6 +79,23 @@ public class CodeExecutionService {
         return dockerClient;
     }
 
+    @PostConstruct
+    public void preloadExecutionImages() {
+        DockerClient client = getDockerClient();
+        if (client == null) {
+            log.warn("Skip Docker image pre-pull because Docker client is unavailable");
+            return;
+        }
+
+        for (String image : getSupportedImages()) {
+            try {
+                ensureImageAvailable(client, image);
+            } catch (Exception e) {
+                log.warn("Failed to pre-pull image {}: {}", image, e.getMessage());
+            }
+        }
+    }
+
     /**
      * 执行代码
      */
@@ -94,6 +118,7 @@ public class CodeExecutionService {
 
             // 根据语言选择合适的 Docker 镜像和执行命令
             String image = getImageForLanguage(language);
+            ensureImageAvailable(client, image);
             List<String> commands = buildExecutionCommands(language, code, input);
 
             log.info("Executing {} code in Docker container, timeout: {}s", language, timeout);
@@ -174,6 +199,38 @@ public class CodeExecutionService {
             case "C" -> "gcc:latest";              // GCC for C
             default -> throw new IllegalArgumentException("不支持的语言: " + language);
         };
+    }
+
+    private List<String> getSupportedImages() {
+        return List.of(
+                "openjdk:17-jdk-slim",
+                "python:3.11-slim",
+                "gcc:latest"
+        );
+    }
+
+    private synchronized void ensureImageAvailable(DockerClient client, String image) throws InterruptedException {
+        if (readyImages.contains(image)) {
+            return;
+        }
+
+        try {
+            client.inspectImageCmd(image).exec();
+            readyImages.add(image);
+            log.info("Docker image already available: {}", image);
+            return;
+        } catch (Exception ignored) {
+            log.info("Docker image not found locally, pulling: {}", image);
+        }
+
+        PullImageResultCallback callback = new PullImageResultCallback();
+        client.pullImageCmd(image)
+                .exec(callback)
+                .awaitCompletion();
+
+        client.inspectImageCmd(image).exec();
+        readyImages.add(image);
+        log.info("Docker image pulled successfully: {}", image);
     }
 
     /**
@@ -416,24 +473,6 @@ public class CodeExecutionService {
         }).start();
         
         return future;
-    }
-
-    /**
-     * 获取容器日志（输出）
-     */
-    private String getContainerLogs(DockerClient client, String containerId) {
-        try {
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            client.logContainerCmd(containerId)
-                    .withStdOut(true)
-                    .withStdErr(false)
-                    .exec(new LogContainerResultCallback(outputStream))
-                    .awaitCompletion();
-            return outputStream.toString(StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            log.error("Failed to get container logs: {}", e.getMessage());
-            return "";
-        }
     }
 
     /**

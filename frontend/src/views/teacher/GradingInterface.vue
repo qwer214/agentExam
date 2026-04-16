@@ -777,22 +777,27 @@ const getStudentProgrammingCode = () => {
   }
   
   const answer = currentQuestion.value.studentAnswers
-  // 学生答案格式可能是 "LANGUAGE:code" 或直接是代码
-  if (typeof answer === 'string') {
-    // 检查是否是 "LANGUAGE:code" 格式
-    const colonIndex = answer.indexOf(':')
-    if (colonIndex > 0) {
-      return answer.substring(colonIndex + 1)
+  const parseProgrammingAnswer = (raw) => {
+    if (typeof raw !== 'string') return { language: null, code: '' }
+    const match = raw.match(/^(JAVA|PYTHON|CPP|C):(.*)$/s)
+    if (match) {
+      return {
+        language: match[1],
+        code: match[2]
+      }
     }
-    return answer
+    return {
+      language: null,
+      code: raw
+    }
+  }
+
+  if (typeof answer === 'string') {
+    return parseProgrammingAnswer(answer).code
   } else if (Array.isArray(answer) && answer.length > 0) {
     const firstAnswer = answer[0]
     if (typeof firstAnswer === 'string') {
-      const colonIndex = firstAnswer.indexOf(':')
-      if (colonIndex > 0) {
-        return firstAnswer.substring(colonIndex + 1)
-      }
-      return firstAnswer
+      return parseProgrammingAnswer(firstAnswer).code
     }
   }
   
@@ -806,19 +811,27 @@ const getStudentProgrammingLanguage = () => {
   }
   
   const answer = currentQuestion.value.studentAnswers
-  // 学生答案格式可能是 "LANGUAGE:code"
-  if (typeof answer === 'string') {
-    const colonIndex = answer.indexOf(':')
-    if (colonIndex > 0) {
-      return answer.substring(0, colonIndex)
+  const parseProgrammingAnswer = (raw) => {
+    if (typeof raw !== 'string') return { language: null, code: '' }
+    const match = raw.match(/^(JAVA|PYTHON|CPP|C):(.*)$/s)
+    if (match) {
+      return {
+        language: match[1],
+        code: match[2]
+      }
     }
+    return {
+      language: null,
+      code: raw
+    }
+  }
+
+  if (typeof answer === 'string') {
+    return parseProgrammingAnswer(answer).language || currentQuestion.value?.programmingLanguage || 'JAVA'
   } else if (Array.isArray(answer) && answer.length > 0) {
     const firstAnswer = answer[0]
     if (typeof firstAnswer === 'string') {
-      const colonIndex = firstAnswer.indexOf(':')
-      if (colonIndex > 0) {
-        return firstAnswer.substring(0, colonIndex)
-      }
+      return parseProgrammingAnswer(firstAnswer).language || currentQuestion.value?.programmingLanguage || 'JAVA'
     }
   }
   
