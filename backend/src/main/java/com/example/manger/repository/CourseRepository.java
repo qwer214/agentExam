@@ -43,21 +43,6 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     Page<Course> findByTeacherIdAndIsActiveTrue(Long teacherId, Pageable pageable);
     
     /**
-     * 根据学期查找课程
-     */
-    List<Course> findBySemesterAndIsActiveTrue(String semester);
-    
-    /**
-     * 根据学年查找课程
-     */
-    List<Course> findByAcademicYearAndIsActiveTrue(String academicYear);
-    
-    /**
-     * 根据教师ID和学期查找课程
-     */
-    List<Course> findByTeacherIdAndSemesterAndIsActiveTrue(Long teacherId, String semester);
-    
-    /**
      * 统计教师课程数量
      */
     long countByTeacherIdAndIsActiveTrue(Long teacherId);

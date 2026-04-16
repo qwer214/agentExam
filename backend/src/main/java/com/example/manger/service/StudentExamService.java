@@ -50,6 +50,9 @@ public class StudentExamService {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private IpAccessRuleService ipAccessRuleService;
+
     /**
      * 获取学生的考试列表（按状态分类 + 课程筛选）- 最终版（Exam 含 courseId 字段）
      */
@@ -216,6 +219,10 @@ public class StudentExamService {
 
         LocalDateTime now = LocalDateTime.now();
 
+        // 获取客户端 IP，并按白名单/黑名单规则校验
+        String clientIp = getClientIpAddress(request);
+        ipAccessRuleService.assertAllowedClientIp(clientIp);
+
         // 获取或创建学生考试记录
         StudentExam studentExam = studentExamRepository.findByExamIdAndStudentIdAndIsActiveTrue(examId, studentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STUDENT_EXAM_NOT_FOUND, "学生考试记录不存在"));
@@ -232,7 +239,8 @@ public class StudentExamService {
 
         // 如果考试正在进行中，允许重新进入（处理网络中断、浏览器崩溃等情况）
         if (studentExam.getStatus() == StudentExam.StudentExamStatus.IN_PROGRESS) {
-            // 已在进行中，保持原有开始时间，不重置开始计时
+            // 已在进行中，保持原有开始时间，不重置开始计时，同时确保 IP 未变化
+            ipAccessRuleService.assertSameSessionIp(studentExam, clientIp);
             return; // 直接返回
         }
 
@@ -242,9 +250,10 @@ public class StudentExamService {
             examRepository.save(exam);
         }
 
-        // 更新学生考试状态
+        // 首次进入进行中：绑定开考时客户端 IP，并更新学生考试状态
         studentExam.setStatus(StudentExam.StudentExamStatus.IN_PROGRESS);
         studentExam.setStartTime(now);
+        studentExam.setExamStartClientIp(clientIp);
         studentExamRepository.save(studentExam);
 
         // 更新考试的实考人数
@@ -263,8 +272,8 @@ public class StudentExamService {
             : authorizationHeader;
         Long studentId = jwtUtil.getUserIdFromToken(token);
 
-        // 验证考试是否存在
-        Exam exam = examRepository.findById(examId)
+        // 验证考试是否存在（占位以防后续需要扩展）
+        examRepository.findById(examId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXAM_NOT_FOUND, "考试不存在"));
 
         // 获取学生考试记录
@@ -274,6 +283,10 @@ public class StudentExamService {
         if (studentExam.getStatus() != StudentExam.StudentExamStatus.IN_PROGRESS) {
             throw new BusinessException(ErrorCode.INVALID_OPERATION, "考试未在进行中");
         }
+
+        // IP 会话一致性校验（防止换网提交）
+        String clientIp = getClientIpAddress(request);
+        ipAccessRuleService.assertSameSessionIp(studentExam, clientIp);
 
         // 更新学生考试状态
         studentExam.setStatus(StudentExam.StudentExamStatus.SUBMITTED);
@@ -321,6 +334,10 @@ public class StudentExamService {
         if (studentExam.getStatus() != StudentExam.StudentExamStatus.IN_PROGRESS) {
             throw new BusinessException(ErrorCode.INVALID_OPERATION, "考试未在进行中，无法保存草稿");
         }
+
+        // IP 会话一致性校验（防止换网续考）
+        String clientIp = getClientIpAddress(request);
+        ipAccessRuleService.assertSameSessionIp(studentExam, clientIp);
 
         @SuppressWarnings("unchecked")
         Map<String, Object> paperContent = (Map<String, Object>) requestData.get("paperContent");
@@ -428,9 +445,9 @@ public class StudentExamService {
         
         // 计算统计信息
         int totalExams = studentExams.size();
-        int completedExams = (int) studentExams.stream()
-                .filter(se -> se.getStatus() == StudentExam.StudentExamStatus.SUBMITTED)
-                .count();
+        // int completedExams = (int) studentExams.stream()
+        //         .filter(se -> se.getStatus() == StudentExam.StudentExamStatus.SUBMITTED)
+        //         .count();
         
         double avgScore = studentExams.stream()
                 .filter(se -> se.getTotalScore() != null)

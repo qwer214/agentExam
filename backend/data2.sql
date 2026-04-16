@@ -78,8 +78,6 @@ CREATE TABLE `courses` (
   `course_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '课程名称',
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '课程描述',
   `teacher_id` bigint NOT NULL COMMENT '授课教师ID',
-  `semester` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '学期',
-  `academic_year` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '学年',
   `credits` int DEFAULT '3' COMMENT '学分',
   `is_active` tinyint(1) DEFAULT '1' COMMENT '是否启用',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -87,8 +85,6 @@ CREATE TABLE `courses` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `uk_course_code` (`course_code`) USING BTREE,
   KEY `idx_teacher_id` (`teacher_id`) USING BTREE,
-  KEY `idx_semester` (`semester`) USING BTREE,
-  KEY `idx_academic_year` (`academic_year`) USING BTREE,
   CONSTRAINT `courses_ibfk_1` FOREIGN KEY (`teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='课程表';
 

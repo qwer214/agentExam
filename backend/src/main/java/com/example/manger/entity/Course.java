@@ -31,12 +31,6 @@ public class Course {
     @Column(name = "teacher_id", nullable = false)
     private Long teacherId;
     
-    @Column(name = "semester", length = 20)
-    private String semester;
-    
-    @Column(name = "academic_year", length = 10)
-    private String academicYear;
-    
     @Column(name = "credits")
     private Integer credits = 3;
     

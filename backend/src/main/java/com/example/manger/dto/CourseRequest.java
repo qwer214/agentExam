@@ -24,11 +24,5 @@ public class CourseRequest {
     @NotNull(message = "教师ID不能为空")
     private Long teacherId;
     
-    @Size(max = 20, message = "学期长度不能超过20个字符")
-    private String semester;
-    
-    @Size(max = 10, message = "学年长度不能超过10个字符")
-    private String academicYear;
-    
     private Boolean isActive = true;
 }

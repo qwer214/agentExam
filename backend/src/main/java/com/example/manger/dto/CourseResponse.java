@@ -16,8 +16,6 @@ public class CourseResponse {
     private String description;
     private Long teacherId;
     private String teacherName; // 教师姓名
-    private String semester;
-    private String academicYear;
     private Boolean isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

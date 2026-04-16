@@ -40,9 +40,12 @@
             clearable
             style="width: 150px"
           >
-            <el-option label="2022级" value="2022" />
-            <el-option label="2023级" value="2023" />
-            <el-option label="2024级" value="2024" />
+            <el-option
+              v-for="g in gradeOptions"
+              :key="g"
+              :label="`${g}级`"
+              :value="g"
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -156,9 +159,12 @@
         </el-form-item>
         <el-form-item label="年级" prop="grade">
           <el-select v-model="form.grade" placeholder="请选择年级" style="width: 100%">
-            <el-option label="2022级" value="2022" />
-            <el-option label="2023级" value="2023" />
-            <el-option label="2024级" value="2024" />
+            <el-option
+              v-for="g in gradeOptions"
+              :key="g"
+              :label="`${g}级`"
+              :value="g"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="专业" prop="majorId">
@@ -329,10 +335,8 @@
         </el-form-item>
         <el-form-item label="学期">
           <el-select v-model="addCourseForm.semester" placeholder="请选择学期" style="width: 100%">
-            <el-option label="春季学期" value="春季" />
-            <el-option label="秋季学期" value="秋季" />
-            <el-option label="夏季学期" value="夏季" />
-            <el-option label="冬季学期" value="冬季" />
+            <el-option label="第一学期" value="第一学期" />
+            <el-option label="第二学期" value="第二学期" />
           </el-select>
         </el-form-item>
         <el-form-item label="学年">
@@ -352,6 +356,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Delete, Refresh } from '@element-plus/icons-vue'
 import { classApi, majorApi, userApi, classCourseApi } from '@/api/admin'
+import { getServerTime } from '@/api/user'
 
 // 响应式数据
 const loading = ref(false)
@@ -362,6 +367,7 @@ const classList = ref([])
 const selectedClasses = ref([])
 const majorOptions = ref([])
 const teacherOptions = ref([])
+const gradeOptions = ref([])
 const classStudents = ref([])
 const availableStudents = ref([])
 const classCourses = ref([])
@@ -485,6 +491,39 @@ const loadTeacherOptions = async () => {
     teacherOptions.value = response.data || []
   } catch (error) {
     console.error('Load teacher options error:', error)
+  }
+}
+
+// 根据服务器年月日生成可选年级
+// 规则：如果服务器月份 >= 7（7月及之后），可选当前年份；否则可选上一学年（currentYear - 1）
+const buildGradeOptionsByServerDate = (serverDate) => {
+  const startYear = 2000
+  const year = serverDate.getFullYear()
+  const month = serverDate.getMonth() + 1 // 1~12
+
+  const upperGradeYear = month >= 7 ? year : year - 1
+  const endYear = Math.max(startYear, upperGradeYear)
+
+  const grades = []
+  // 倒序：优先展示“今年/近期”年级，便于新增班级
+  for (let y = endYear; y >= startYear; y--) {
+    grades.push(String(y))
+  }
+  return grades
+}
+
+const loadGradeOptions = async () => {
+  // 兜底：先给一个本地时间计算结果，避免页面首次渲染时为空
+  gradeOptions.value = buildGradeOptionsByServerDate(new Date())
+  try {
+    const response = await getServerTime()
+    const timestamp = response?.data?.timestamp ?? Date.now()
+    const serverDate = new Date(timestamp)
+    gradeOptions.value = buildGradeOptionsByServerDate(serverDate)
+  } catch (error) {
+    // 获取服务器时间失败时退化为本地时间，保证功能不阻塞
+    gradeOptions.value = buildGradeOptionsByServerDate(new Date())
+    console.error('Load grade options error:', error)
   }
 }
 
@@ -837,7 +876,8 @@ const formatDate = (dateString) => {
 }
 
 // 组件挂载时加载数据
-onMounted(() => {
+onMounted(async () => {
+  await loadGradeOptions()
   loadClassList()
   loadMajorOptions()
   loadTeacherOptions()

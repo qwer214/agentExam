@@ -6,20 +6,15 @@ import com.example.manger.entity.TeacherCourse;
 import com.example.manger.entity.User;
 import com.example.manger.exception.BusinessException;
 import com.example.manger.exception.ErrorCode;
-import com.example.manger.repository.CourseRepository;
-import com.example.manger.repository.ClassRepository;
 import com.example.manger.repository.ClassCourseRepository;
-import com.example.manger.repository.UserRepository;
+import com.example.manger.repository.CourseRepository;
 import com.example.manger.repository.TeacherCourseRepository;
+import com.example.manger.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,7 +28,6 @@ import java.util.stream.Collectors;
 public class CourseService {
     
     private final CourseRepository courseRepository;
-    private final ClassRepository classRepository;
     private final ClassCourseRepository classCourseRepository;
     private final UserRepository userRepository;
     private final TeacherCourseRepository teacherCourseRepository;
@@ -57,8 +51,6 @@ public class CourseService {
         course.setCourseName(request.getCourseName());
         course.setDescription(request.getDescription());
         course.setTeacherId(request.getTeacherId());
-        course.setSemester(request.getSemester());
-        course.setAcademicYear(request.getAcademicYear());
         course.setIsActive(request.getIsActive());
 
         // 保存课程，获取保存后的课程ID（必须先保存课程，才能获取ID用于关联）
@@ -91,15 +83,13 @@ public class CourseService {
         }
         
         // 检查教师是否存在
-        User teacher = userRepository.findById(request.getTeacherId())
+        userRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "教师不存在"));
         
         course.setCourseCode(request.getCourseCode());
         course.setCourseName(request.getCourseName());
         course.setDescription(request.getDescription());
         course.setTeacherId(request.getTeacherId());
-        course.setSemester(request.getSemester());
-        course.setAcademicYear(request.getAcademicYear());
         course.setIsActive(request.getIsActive());
         
         Course savedCourse = courseRepository.save(course);
@@ -138,8 +128,6 @@ public class CourseService {
      * 分页获取教师的课程（通过teacher_courses关联表）
      */
     public PageResponse<CourseResponse> getCoursesWithPagination(Long teacherId, int page, int size, String keyword) {
-        Pageable pageable = PageRequest.of(page - 1, size);
-        
         // 先获取教师的课程ID列表
         List<Long> teacherCourseIds = teacherCourseRepository.findByTeacherIdAndIsActiveTrue(teacherId)
             .stream()
@@ -333,8 +321,6 @@ public class CourseService {
         response.setCourseName(course.getCourseName());
         response.setDescription(course.getDescription());
         response.setTeacherId(course.getTeacherId());
-        response.setSemester(course.getSemester());
-        response.setAcademicYear(course.getAcademicYear());
         response.setIsActive(course.getIsActive());
         response.setCreatedAt(course.getCreatedAt());
         response.setUpdatedAt(course.getUpdatedAt());

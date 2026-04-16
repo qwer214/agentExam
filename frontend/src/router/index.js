@@ -5,9 +5,6 @@ import Success from '../views/Success.vue'
 import AdminLayout from '../views/AdminLayout.vue'
 import Dashboard from '../views/admin/Dashboard.vue'
 import UserManagement from '../views/admin/UserManagement.vue'
-import RoleManagement from '../views/admin/RoleManagement.vue'
-import PermissionManagement from '../views/admin/PermissionManagement.vue'
-import MenuManagement from '../views/admin/MenuManagement.vue'
 import UserLayout from '../views/UserLayout.vue'
 import Profile from '../views/user/Profile.vue'
 import StudentDashboard from '../views/StudentDashboard.vue'
@@ -78,24 +75,24 @@ const routes = [
         component: () => import('../views/teacher/ClassManagement.vue'),
         meta: { requiresAuth: true, role: 'SUPER_ADMIN'}
       },
-      {
-        path: 'roles',
-        name: 'RoleManagement',
-        component: RoleManagement,
-        meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      },
-      {
-        path: 'permissions',
-        name: 'PermissionManagement',
-        component: PermissionManagement,
-        meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      },
-      {
-        path: 'menus',
-        name: 'MenuManagement',
-        component: MenuManagement,
-        meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      },
+      // {
+      //   path: 'roles',
+      //   name: 'RoleManagement',
+      //   component: RoleManagement,
+      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
+      // },
+      // {
+      //   path: 'permissions',
+      //   name: 'PermissionManagement',
+      //   component: PermissionManagement,
+      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
+      // },
+      // {
+      //   path: 'menus',
+      //   name: 'MenuManagement',
+      //   component: MenuManagement,
+      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
+      // },
       {
         path: 'ip-access',
         name: 'IpAccessManagement',

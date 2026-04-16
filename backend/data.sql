@@ -132,8 +132,6 @@ CREATE TABLE `courses` (
   `course_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '课程名称',
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '课程描述',
   `teacher_id` bigint NOT NULL COMMENT '授课教师ID',
-  `semester` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '学期',
-  `academic_year` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '学年',
   `credits` int DEFAULT '3' COMMENT '学分',
   `is_active` tinyint(1) DEFAULT '1' COMMENT '是否启用',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -141,24 +139,22 @@ CREATE TABLE `courses` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `uk_course_code` (`course_code`) USING BTREE,
   KEY `idx_teacher_id` (`teacher_id`) USING BTREE,
-  KEY `idx_semester` (`semester`) USING BTREE,
-  KEY `idx_academic_year` (`academic_year`) USING BTREE,
   CONSTRAINT `courses_ibfk_1` FOREIGN KEY (`teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='课程表';
 
 /*Data for the table `courses` */
 
-insert  into `courses`(`id`,`course_code`,`course_name`,`description`,`teacher_id`,`semester`,`academic_year`,`credits`,`is_active`,`created_at`,`updated_at`) values 
-(1,'CS101','Java程序设计','Java编程基础课程，包括面向对象编程、集合框架、异常处理等内容',6,'2025春季','2024-2025',3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(2,'CS102','数据结构与算法','数据结构与算法基础课程，包括线性表、树、图等数据结构和常用算法',6,'2025春季','2024-2025',4,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(3,'CS103','数据库原理','数据库系统原理课程，包括关系数据库、SQL语言、数据库设计等',6,'2025春季','2024-2025',3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(4,'CS104','计算机网络','计算机网络基础课程，包括网络协议、网络编程、网络安全等',6,'2025春季','2024-2025',3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(5,'AI101','机器学习','机器学习基础课程，包括监督学习、无监督学习、深度学习等',6,'2025春季','2024-2025',4,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(6,'IS101','密码学','密码学基础课程，包括对称加密、非对称加密、数字签名等',6,'2025春季','2024-2025',3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
-(7,'CS1088','啊我大概','ASDFSGD',1,'ASDSGF','2',3,1,'2025-10-28 15:09:58','2025-10-28 15:09:58'),
-(8,'CS80564','?','',6,'','',3,1,'2025-11-26 20:15:23','2025-11-26 20:15:23'),
-(10,'2023-2024-2 CTF','CTF竞赛训练','',6,'','',3,1,'2025-12-08 10:24:30','2025-12-08 10:24:30'),
-(12,'ASDSFDBG','网络安全','艾斯但',773,'啊实打实的','阿松大我',3,1,'2025-12-15 11:06:48','2025-12-15 11:06:48');
+insert  into `courses`(`id`,`course_code`,`course_name`,`description`,`teacher_id`,`credits`,`is_active`,`created_at`,`updated_at`) values 
+(1,'CS101','Java程序设计','Java编程基础课程，包括面向对象编程、集合框架、异常处理等内容',6,3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(2,'CS102','数据结构与算法','数据结构与算法基础课程，包括线性表、树、图等数据结构和常用算法',6,4,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(3,'CS103','数据库原理','数据库系统原理课程，包括关系数据库、SQL语言、数据库设计等',6,3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(4,'CS104','计算机网络','计算机网络基础课程，包括网络协议、网络编程、网络安全等',6,3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(5,'AI101','机器学习','机器学习基础课程，包括监督学习、无监督学习、深度学习等',6,4,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(6,'IS101','密码学','密码学基础课程，包括对称加密、非对称加密、数字签名等',6,3,1,'2025-10-14 10:00:00','2025-10-15 10:33:10'),
+(7,'CS1088','啊我大概','ASDFSGD',1,3,1,'2025-10-28 15:09:58','2025-10-28 15:09:58'),
+(8,'CS80564','?','',6,3,1,'2025-11-26 20:15:23','2025-11-26 20:15:23'),
+(10,'2023-2024-2 CTF','CTF竞赛训练','',6,3,1,'2025-12-08 10:24:30','2025-12-08 10:24:30'),
+(12,'ASDSFDBG','网络安全','艾斯但',773,3,1,'2025-12-15 11:06:48','2025-12-15 11:06:48');
 
 /*Table structure for table `exams` */
 

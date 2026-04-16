@@ -58,19 +58,6 @@ kaptcha:
   image.width: 120
   image.height: 40
 
-# 短信配置
-sms:
-  cloopen:
-    account-sid: 2c94811c9860a9c401992705f6282159
-    auth-token: 03ac912e4bd741cd87ad762ba80f24f4
-    app-id: 2c94811c9860a9c40199270aa2482167
-    server-url: https://app.cloopen.com:8883
-  code:
-    length: 4
-    expire-minutes: 5
-  send:
-    limit-seconds: 60
-
 # Docker 代码执行配置
 docker:
   execution:

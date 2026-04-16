@@ -31,7 +31,7 @@
             <span>班级管理</span>
           </el-menu-item>
           
-          <el-menu-item index="/admin/roles">
+          <!-- <el-menu-item index="/admin/roles">
             <el-icon><UserFilled /></el-icon>
             <span>角色管理</span>
           </el-menu-item>
@@ -42,7 +42,7 @@
           <el-menu-item index="/admin/menus">
             <el-icon><Menu /></el-icon>
             <span>菜单管理</span>
-          </el-menu-item>
+          </el-menu-item> -->
           <el-menu-item index="/admin/ip-access" :route="{ path: '/admin/ip-access' }">
             <el-icon><Monitor /></el-icon>
             <span>考试 IP 访问</span>
@@ -106,9 +106,9 @@ const getCurrentPageTitle = () => {
     '/admin/users': '用户管理',
     '/admin/major-management': '专业管理',
     '/admin/class-management': '班级管理',
-    '/admin/roles': '角色管理',
-    '/admin/permissions': '权限管理',
-    '/admin/menus': '菜单管理',
+    // '/admin/roles': '角色管理',
+    // '/admin/permissions': '权限管理',
+    // '/admin/menus': '菜单管理',
     '/admin/ip-access': '考试 IP 访问',
   }
   return routeMap[route.path] || '未知页面'

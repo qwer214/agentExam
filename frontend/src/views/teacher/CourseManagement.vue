@@ -57,8 +57,6 @@
         <el-table-column prop="courseName" label="课程名称" min-width="150" />
         <el-table-column prop="description" label="课程描述" min-width="200" show-overflow-tooltip />
         <el-table-column prop="teacherName" label="授课教师" width="120" />
-        <el-table-column prop="semester" label="学期" width="100" />
-        <el-table-column prop="academicYear" label="学年" width="100" />
         <el-table-column prop="classCount" label="班级数量" width="100" />
         <el-table-column prop="isActive" label="状态" width="80">
           <template #default="{ row }">
@@ -128,12 +126,6 @@
             :rows="3"
             placeholder="请输入课程描述"
           />
-        </el-form-item>
-        <el-form-item label="学期" prop="semester">
-          <el-input v-model="form.semester" placeholder="请输入学期" />
-        </el-form-item>
-        <el-form-item label="学年" prop="academicYear">
-          <el-input v-model="form.academicYear" placeholder="请输入学年" />
         </el-form-item>
         <el-form-item label="状态" prop="isActive">
           <el-switch v-model="form.isActive" />
@@ -250,8 +242,6 @@ const form = reactive({
   courseName: '',
   description: '',
   teacherId: null, // 将在获取用户信息后设置
-  semester: '',
-  academicYear: '',
   isActive: true
 })
 
@@ -264,12 +254,6 @@ const formRules = {
   courseName: [
     { required: true, message: '请输入课程名称', trigger: 'blur' },
     { max: 100, message: '课程名称长度不能超过100个字符', trigger: 'blur' }
-  ],
-  semester: [
-    { max: 20, message: '学期长度不能超过20个字符', trigger: 'blur' }
-  ],
-  academicYear: [
-    { max: 10, message: '学年长度不能超过10个字符', trigger: 'blur' }
   ]
 }
 
@@ -325,8 +309,6 @@ const handleEdit = (row) => {
     courseName: row.courseName,
     description: row.description || '',
     teacherId: row.teacherId,
-    semester: row.semester || '',
-    academicYear: row.academicYear || '',
     isActive: row.isActive
   })
   dialogVisible.value = true
@@ -395,8 +377,6 @@ const resetForm = () => {
     courseName: '',
     description: '',
     teacherId: currentTeacherId.value || null,
-    semester: '',
-    academicYear: '',
     isActive: true
   })
 }
