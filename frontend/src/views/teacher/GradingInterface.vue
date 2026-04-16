@@ -259,7 +259,7 @@
                   <!-- 运行学生代码 -->
                   <div v-if="getStudentProgrammingCode()" class="code-actions" style="margin-top: 12px;">
                     <el-input
-                      v-model="studentTestInput"
+                      v-model="currentStudentTestInput"
                       type="textarea"
                       :rows="2"
                       placeholder="测试输入（可选，每行一个输入）"
@@ -268,13 +268,32 @@
                     <el-button
                       type="success"
                       size="small"
-                      @click="runStudentCode"
-                      :loading="studentCodeRunning"
+                      @click="runDualCodeWithCustomInput"
+                      :loading="dualCodeRunning"
                       :disabled="isViewMode"
                     >
-                      <el-icon><Loading v-if="studentCodeRunning" /><CaretRight v-else /></el-icon>
-                      运行学生代码
+                      <el-icon><Loading v-if="dualCodeRunning" /><CaretRight v-else /></el-icon>
+                      运行（学生 + 参考）
                     </el-button>
+                    <div v-if="currentStudentRunResult" class="inline-run-result">
+                      <div class="inline-run-meta">
+                        <el-tag :type="currentStudentRunResult.success ? 'success' : 'danger'" size="small">
+                          {{ currentStudentRunResult.success ? '执行成功' : '执行失败' }}
+                        </el-tag>
+                        <span class="inline-run-meta-text">执行时间: {{ currentStudentRunResult.executionTimeMs }}ms</span>
+                        <span v-if="currentStudentRunResult.exitCode !== undefined" class="inline-run-meta-text">
+                          退出码: {{ currentStudentRunResult.exitCode }}
+                        </span>
+                      </div>
+                      <div v-if="currentStudentRunResult.output" class="inline-run-block">
+                        <div class="inline-run-label">输出：</div>
+                        <pre class="inline-run-pre">{{ currentStudentRunResult.output }}</pre>
+                      </div>
+                      <div v-if="currentStudentRunResult.error" class="inline-run-block error">
+                        <div class="inline-run-label">错误：</div>
+                        <pre class="inline-run-pre">{{ currentStudentRunResult.error }}</pre>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 
@@ -291,25 +310,81 @@
                   </div>
                   <div v-else class="no-answer">无标准答案</div>
                   
-                  <!-- 运行参考答案 -->
+                  <!-- 参考答案运行结果（与学生侧共用同一测试输入与按钮） -->
                   <div v-if="getReferenceProgrammingCode()" class="code-actions" style="margin-top: 12px;">
-                    <el-input
-                      v-model="referenceTestInput"
-                      type="textarea"
-                      :rows="2"
-                      placeholder="测试输入（可选，每行一个输入）"
-                      style="margin-bottom: 8px; font-family: 'Consolas', 'Monaco', 'Courier New', monospace;"
-                    />
+                    <div v-if="currentReferenceRunResult" class="inline-run-result">
+                      <div class="inline-run-meta">
+                        <el-tag :type="currentReferenceRunResult.success ? 'success' : 'danger'" size="small">
+                          {{ currentReferenceRunResult.success ? '执行成功' : '执行失败' }}
+                        </el-tag>
+                        <span class="inline-run-meta-text">执行时间: {{ currentReferenceRunResult.executionTimeMs }}ms</span>
+                        <span v-if="currentReferenceRunResult.exitCode !== undefined" class="inline-run-meta-text">
+                          退出码: {{ currentReferenceRunResult.exitCode }}
+                        </span>
+                      </div>
+                      <div v-if="currentReferenceRunResult.output" class="inline-run-block">
+                        <div class="inline-run-label">输出：</div>
+                        <pre class="inline-run-pre">{{ currentReferenceRunResult.output }}</pre>
+                      </div>
+                      <div v-if="currentReferenceRunResult.error" class="inline-run-block error">
+                        <div class="inline-run-label">错误：</div>
+                        <pre class="inline-run-pre">{{ currentReferenceRunResult.error }}</pre>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 示例输入输出（来自题目 testCases），支持一键运行 -->
+              <div
+                v-if="(currentQuestion.testCases && currentQuestion.testCases.length > 0) && (getStudentProgrammingCode() || getReferenceProgrammingCode())"
+                class="programming-examples"
+              >
+                <div class="examples-title">示例输入 / 输出</div>
+                <div
+                  v-for="(tc, tcIndex) in currentQuestion.testCases"
+                  :key="tcIndex"
+                  class="example-item"
+                >
+                  <div class="example-io">
+                    <div class="example-io-block">
+                      <div class="example-io-label">输入</div>
+                      <pre class="example-io-pre">{{ tc.input || '(无)' }}</pre>
+                    </div>
+                    <div class="example-io-block">
+                      <div class="example-io-label">期望输出</div>
+                      <pre class="example-io-pre">{{ tc.output || '(无)' }}</pre>
+                    </div>
+                  </div>
+                  <div class="example-actions">
                     <el-button
                       type="primary"
                       size="small"
-                      @click="runReferenceCode"
-                      :loading="referenceCodeRunning"
+                      @click="runDualExample(tcIndex)"
+                      :loading="dualCodeRunning"
                       :disabled="isViewMode"
                     >
-                      <el-icon><Loading v-if="referenceCodeRunning" /><CaretRight v-else /></el-icon>
-                      运行参考答案
+                      运行该示例（学生 + 参考）
                     </el-button>
+
+                    <div class="example-results">
+                      <div v-if="getStudentExampleResult(tcIndex)" class="example-result">
+                        <div class="example-result-title">学生实际输出</div>
+                        <pre class="example-result-pre">{{ (getStudentExampleResult(tcIndex).output || '').trim() || '(无)' }}</pre>
+                        <div v-if="getStudentExampleResult(tcIndex).error" class="example-result-error">
+                          <div class="example-result-title">学生错误信息</div>
+                          <pre class="example-result-pre">{{ getStudentExampleResult(tcIndex).error }}</pre>
+                        </div>
+                      </div>
+                      <div v-if="getReferenceExampleResult(tcIndex)" class="example-result">
+                        <div class="example-result-title">参考实际输出</div>
+                        <pre class="example-result-pre">{{ (getReferenceExampleResult(tcIndex).output || '').trim() || '(无)' }}</pre>
+                        <div v-if="getReferenceExampleResult(tcIndex).error" class="example-result-error">
+                          <div class="example-result-title">参考错误信息</div>
+                          <pre class="example-result-pre">{{ getReferenceExampleResult(tcIndex).error }}</pre>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -368,53 +443,6 @@
       </template>
     </el-dialog>
     
-    <!-- 代码执行结果对话框 -->
-    <el-dialog
-      v-model="codeResultDialog.visible"
-      title="代码执行结果"
-      width="60%"
-      :close-on-click-modal="false"
-    >
-      <div class="code-result-content">
-        <div class="result-info">
-          <el-tag :type="codeResultDialog.result.success ? 'success' : 'danger'">
-            {{ codeResultDialog.result.success ? '执行成功' : '执行失败' }}
-          </el-tag>
-          <span style="margin-left: 12px; color: #909399;">
-            执行时间: {{ codeResultDialog.result.executionTimeMs }}ms
-          </span>
-          <span v-if="codeResultDialog.result.exitCode !== undefined" style="margin-left: 12px; color: #909399;">
-            退出码: {{ codeResultDialog.result.exitCode }}
-          </span>
-        </div>
-        
-        <div v-if="codeResultDialog.result.output" class="result-output">
-          <div class="result-label">输出：</div>
-          <el-input
-            type="textarea"
-            :rows="8"
-            :value="codeResultDialog.result.output"
-            readonly
-            class="result-textarea"
-          />
-        </div>
-        
-        <div v-if="codeResultDialog.result.error" class="result-error">
-          <div class="result-label">错误：</div>
-          <el-input
-            type="textarea"
-            :rows="6"
-            :value="codeResultDialog.result.error"
-            readonly
-            class="result-textarea error-textarea"
-          />
-        </div>
-      </div>
-      
-      <template #footer>
-        <el-button @click="codeResultDialog.visible = false">关闭</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -444,25 +472,87 @@ const fillBlankAnswers = ref({})
 const subjectiveAnswer = ref('')
 const saveDialogVisible = ref(false)
 // 程序题相关
-const studentTestInput = ref('')
-const referenceTestInput = ref('')
+const customTestInputs = ref({})
 const studentCodeRunning = ref(false)
 const referenceCodeRunning = ref(false)
-const codeResultDialog = ref({
-  visible: false,
-  result: {
-    success: false,
-    output: '',
-    error: null,
-    executionTimeMs: 0,
-    exitCode: 0
-  }
-})
+const dualCodeRunning = ref(false)
+const studentRunResults = ref({})
+const referenceRunResults = ref({})
+const studentExampleResults = ref({})
+const referenceExampleResults = ref({})
 
 // 计算属性
 const currentQuestion = computed(() => {
   return questions.value[currentQuestionIndex.value] || null
 })
+
+const getCurrentQuestionInputKey = () => {
+  const question = currentQuestion.value
+  return question?.id ?? `index_${currentQuestionIndex.value}`
+}
+
+const currentCustomTestInput = computed({
+  get: () => {
+    const key = getCurrentQuestionInputKey()
+    return customTestInputs.value[key] || ''
+  },
+  set: (value) => {
+    const key = getCurrentQuestionInputKey()
+    customTestInputs.value[key] = value
+  }
+})
+
+const currentStudentTestInput = currentCustomTestInput
+const currentReferenceTestInput = currentCustomTestInput
+
+const currentStudentRunResult = computed(() => {
+  const key = getCurrentQuestionInputKey()
+  return studentRunResults.value[key] || null
+})
+
+const currentReferenceRunResult = computed(() => {
+  const key = getCurrentQuestionInputKey()
+  return referenceRunResults.value[key] || null
+})
+
+const getStudentExampleResult = (tcIndex) => {
+  const key = getCurrentQuestionInputKey()
+  return studentExampleResults.value[key]?.[tcIndex] || null
+}
+
+const getReferenceExampleResult = (tcIndex) => {
+  const key = getCurrentQuestionInputKey()
+  return referenceExampleResults.value[key]?.[tcIndex] || null
+}
+
+const buildExecutionResultFromResponse = (response) => {
+  if (response?.code === 200 && response.data) {
+    return {
+      success: response.data.success || false,
+      output: response.data.output || '',
+      error: response.data.error || null,
+      executionTimeMs: response.data.executionTimeMs || 0,
+      exitCode: response.data.exitCode
+    }
+  }
+  return null
+}
+
+const executeCodeWithInput = async ({ code, language, input }) => {
+  const response = await executeCode({
+    code,
+    language,
+    input: (input || '').trim(),
+    timeoutSeconds: 10
+  })
+  const result = buildExecutionResultFromResponse(response)
+  if (!result) {
+    throw new Error(response?.message || '未知错误')
+  }
+  return result
+}
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 const currentTotalScore = computed(() => {
   return questions.value.reduce((total, q) => {
@@ -888,30 +978,17 @@ const runStudentCode = async () => {
   }
   
   const language = getStudentProgrammingLanguage()
-  const testInput = studentTestInput.value || ''
+  const testInput = currentCustomTestInput.value || ''
   
   studentCodeRunning.value = true
   
   try {
-    const response = await executeCode({
-      code: code,
-      language: language,
-      input: testInput.trim(),
-      timeoutSeconds: 10
+    const key = getCurrentQuestionInputKey()
+    studentRunResults.value[key] = await executeCodeWithInput({
+      code,
+      language,
+      input: testInput
     })
-    
-    if (response.code === 200 && response.data) {
-      codeResultDialog.value.result = {
-        success: response.data.success || false,
-        output: response.data.output || '',
-        error: response.data.error || null,
-        executionTimeMs: response.data.executionTimeMs || 0,
-        exitCode: response.data.exitCode || 0
-      }
-      codeResultDialog.value.visible = true
-    } else {
-      ElMessage.error('执行失败: ' + (response.message || '未知错误'))
-    }
   } catch (error) {
     console.error('Code execution error:', error)
     ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
@@ -931,34 +1008,178 @@ const runReferenceCode = async () => {
   }
   
   const language = getReferenceProgrammingLanguage()
-  const testInput = referenceTestInput.value || ''
+  const testInput = currentCustomTestInput.value || ''
   
   referenceCodeRunning.value = true
   
   try {
-    const response = await executeCode({
-      code: code,
-      language: language,
-      input: testInput.trim(),
-      timeoutSeconds: 10
+    const key = getCurrentQuestionInputKey()
+    referenceRunResults.value[key] = await executeCodeWithInput({
+      code,
+      language,
+      input: testInput
     })
-    
-    if (response.code === 200 && response.data) {
-      codeResultDialog.value.result = {
-        success: response.data.success || false,
-        output: response.data.output || '',
-        error: response.data.error || null,
-        executionTimeMs: response.data.executionTimeMs || 0,
-        exitCode: response.data.exitCode || 0
-      }
-      codeResultDialog.value.visible = true
-    } else {
-      ElMessage.error('执行失败: ' + (response.message || '未知错误'))
+  } catch (error) {
+    console.error('Code execution error:', error)
+    ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
+  } finally {
+    referenceCodeRunning.value = false
+  }
+}
+
+const runDualCodeWithCustomInput = async () => {
+  if (isViewMode.value) return
+
+  const testInput = currentCustomTestInput.value || ''
+
+  const studentCode = getStudentProgrammingCode()
+  const studentLanguage = getStudentProgrammingLanguage()
+  const referenceCode = getReferenceProgrammingCode()
+  const referenceLanguage = getReferenceProgrammingLanguage()
+
+  if ((!studentCode || studentCode.trim() === '') && (!referenceCode || referenceCode.trim() === '')) {
+    ElMessage.warning('学生代码和参考答案均为空')
+    return
+  }
+
+  dualCodeRunning.value = true
+  studentCodeRunning.value = true
+  referenceCodeRunning.value = true
+
+  try {
+    const key = getCurrentQuestionInputKey()
+
+    if (studentCode && studentCode.trim() !== '') {
+      studentRunResults.value[key] = await executeCodeWithInput({
+        code: studentCode,
+        language: studentLanguage,
+        input: testInput
+      })
+    }
+
+    await sleep(250)
+
+    if (referenceCode && referenceCode.trim() !== '') {
+      referenceRunResults.value[key] = await executeCodeWithInput({
+        code: referenceCode,
+        language: referenceLanguage,
+        input: testInput
+      })
     }
   } catch (error) {
     console.error('Code execution error:', error)
     ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
   } finally {
+    dualCodeRunning.value = false
+    studentCodeRunning.value = false
+    referenceCodeRunning.value = false
+  }
+}
+
+const runStudentExample = async (tcIndex) => {
+  if (isViewMode.value) return
+  const code = getStudentProgrammingCode()
+  if (!code || code.trim() === '') {
+    ElMessage.warning('学生代码为空')
+    return
+  }
+
+  const tc = currentQuestion.value?.testCases?.[tcIndex]
+  const language = getStudentProgrammingLanguage()
+  studentCodeRunning.value = true
+
+  try {
+    const key = getCurrentQuestionInputKey()
+    if (!studentExampleResults.value[key]) studentExampleResults.value[key] = {}
+    studentExampleResults.value[key][tcIndex] = await executeCodeWithInput({
+      code,
+      language,
+      input: tc?.input || ''
+    })
+  } catch (error) {
+    console.error('Code execution error:', error)
+    ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
+  } finally {
+    studentCodeRunning.value = false
+  }
+}
+
+const runReferenceExample = async (tcIndex) => {
+  if (isViewMode.value) return
+  const code = getReferenceProgrammingCode()
+  if (!code || code.trim() === '') {
+    ElMessage.warning('参考答案为空')
+    return
+  }
+
+  const tc = currentQuestion.value?.testCases?.[tcIndex]
+  const language = getReferenceProgrammingLanguage()
+  referenceCodeRunning.value = true
+
+  try {
+    const key = getCurrentQuestionInputKey()
+    if (!referenceExampleResults.value[key]) referenceExampleResults.value[key] = {}
+    referenceExampleResults.value[key][tcIndex] = await executeCodeWithInput({
+      code,
+      language,
+      input: tc?.input || ''
+    })
+  } catch (error) {
+    console.error('Code execution error:', error)
+    ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
+  } finally {
+    referenceCodeRunning.value = false
+  }
+}
+
+const runDualExample = async (tcIndex) => {
+  if (isViewMode.value) return
+
+  const tc = currentQuestion.value?.testCases?.[tcIndex]
+  const input = tc?.input || ''
+
+  const studentCode = getStudentProgrammingCode()
+  const studentLanguage = getStudentProgrammingLanguage()
+  const referenceCode = getReferenceProgrammingCode()
+  const referenceLanguage = getReferenceProgrammingLanguage()
+
+  if ((!studentCode || studentCode.trim() === '') && (!referenceCode || referenceCode.trim() === '')) {
+    ElMessage.warning('学生代码和参考答案均为空')
+    return
+  }
+
+  dualCodeRunning.value = true
+  studentCodeRunning.value = true
+  referenceCodeRunning.value = true
+
+  try {
+    const key = getCurrentQuestionInputKey()
+
+    if (studentCode && studentCode.trim() !== '') {
+      if (!studentExampleResults.value[key]) studentExampleResults.value[key] = {}
+      studentExampleResults.value[key][tcIndex] = await executeCodeWithInput({
+        code: studentCode,
+        language: studentLanguage,
+        input
+      })
+    }
+
+    await sleep(250)
+
+    if (referenceCode && referenceCode.trim() !== '') {
+      if (!referenceExampleResults.value[key]) referenceExampleResults.value[key] = {}
+      referenceExampleResults.value[key][tcIndex] = await executeCodeWithInput({
+        code: referenceCode,
+        language: referenceLanguage,
+        input
+      })
+    }
+  } catch (error) {
+    console.error('Code execution error:', error)
+    ElMessage.error('执行失败: ' + (error.message || '网络错误，请稍后重试'))
+  } finally {
+    dualCodeRunning.value = false
+    studentCodeRunning.value = false
     referenceCodeRunning.value = false
   }
 }
@@ -1973,5 +2194,156 @@ onMounted(() => {
   background-color: #f5f7fa;
   color: #303133;
   font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.inline-run-result {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+.inline-run-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.inline-run-meta-text {
+  color: rgba(15, 23, 42, 0.56);
+  font-size: 12px;
+}
+
+.inline-run-block {
+  margin-top: 8px;
+}
+
+.inline-run-block.error .inline-run-pre {
+  background: rgba(245, 108, 108, 0.08);
+  border-color: rgba(245, 108, 108, 0.35);
+  color: #f56c6c;
+}
+
+.inline-run-label {
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.72);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.inline-run-pre {
+  margin: 0;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.88);
+}
+
+.programming-examples {
+  margin-top: 16px;
+  padding: 14px;
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  border-radius: 14px;
+}
+
+.examples-title {
+  font-weight: 700;
+  color: rgba(15, 23, 42, 0.88);
+  margin-bottom: 10px;
+}
+
+.example-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  margin-bottom: 10px;
+}
+
+.example-io {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.example-io-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(15, 23, 42, 0.72);
+  margin-bottom: 6px;
+}
+
+.example-io-pre {
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(17, 24, 39, 0.10);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.example-actions {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
+  gap: 10px;
+}
+
+.example-results {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.example-result-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(15, 23, 42, 0.72);
+  margin-bottom: 6px;
+}
+
+.example-result-pre {
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  color: rgba(15, 23, 42, 0.88);
+}
+
+.example-result-error .example-result-pre {
+  background: rgba(245, 108, 108, 0.08);
+  border-color: rgba(245, 108, 108, 0.35);
+  color: #f56c6c;
+}
+
+@media (max-width: 1200px) {
+  .example-io {
+    grid-template-columns: 1fr;
+  }
+  .example-actions {
+    grid-template-columns: 1fr;
+  }
+  .example-results {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
