@@ -54,5 +54,4 @@ echo   - Backend: running in new command window
 echo.
 echo Please visit: http://localhost:3000
 echo.
-echo Press any key to close this script...
-pause >nul
+exit /b 0
