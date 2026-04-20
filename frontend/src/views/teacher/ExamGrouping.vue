@@ -63,7 +63,7 @@
             {{ formatDate(row.createdAt) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="320" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" size="small" @click="handleViewPaper(row)">
@@ -72,23 +72,12 @@
               <el-button type="info" size="small" @click="handleViewQuestions(row)">
                 题目详情
               </el-button>
-              <el-dropdown @command="(command) => handleActionCommand(command, row)" size="small">
-                <el-button size="small">
-                  更多<el-icon class="el-icon--right"><arrow-down /></el-icon>
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="createExam">
-                      <el-icon><plus /></el-icon>
-                      创建考试
-                    </el-dropdown-item>
-                    <el-dropdown-item command="delete" divided>
-                      <el-icon><delete /></el-icon>
-                      删除
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <el-button type="success" size="small" @click="handleCreateExam(row)">
+                创建考试
+              </el-button>
+              <el-button type="danger" size="small" @click="handleDeletePaper(row)">
+                删除
+              </el-button>
             </div>
           </template>
         </el-table-column>
@@ -144,13 +133,16 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="考试时长" prop="durationMinutes">
-              <el-input-number
-                v-model="createForm.durationMinutes"
-                :min="30"
-                :max="300"
-                placeholder="分钟"
-                style="width: 100%"
-              />
+              <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
+                <el-input-number
+                  v-model="createForm.durationMinutes"
+                  :min="30"
+                  :max="300"
+                  placeholder="分钟"
+                  style="flex: 1;"
+                />
+                <span style="color: #909399;">min</span>
+              </div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -206,6 +198,14 @@
                 v-model="createForm.questionTypeDistribution[typeKey]"
                 :min="0"
                 :max="50"
+                size="small"
+                style="width: 100px"
+              />
+              <span class="type-label" style="margin-left: 10px;">单题分：</span>
+              <el-input-number
+                v-model="createForm.questionTypePoints[typeKey]"
+                :min="0"
+                :max="1000"
                 size="small"
                 style="width: 100px"
               />
@@ -570,17 +570,25 @@ const createForm = reactive({
   totalQuestions: 20,
   totalPoints: 100,
   questionTypeDistribution: {
-    'SINGLE_CHOICE': 10,
-    'MULTIPLE_CHOICE': 5,
-    'TRUE_FALSE': 3,
-    'FILL_BLANK': 2,
+    'SINGLE_CHOICE': 0,
+    'MULTIPLE_CHOICE': 0,
+    'TRUE_FALSE': 0,
+    'FILL_BLANK': 0,
+    'SUBJECTIVE': 0,
+    'PROGRAMMING': 0
+  },
+  questionTypePoints: {
+    'SINGLE_CHOICE': 0,
+    'MULTIPLE_CHOICE': 0,
+    'TRUE_FALSE': 0,
+    'FILL_BLANK': 0,
     'SUBJECTIVE': 0,
     'PROGRAMMING': 0
   },
   difficultyDistribution: {
-    'EASY': 5,
-    'MEDIUM': 10,
-    'HARD': 5
+    'EASY': 0,
+    'MEDIUM': 0,
+    'HARD': 0
   }
 })
 
@@ -687,6 +695,32 @@ const handleCreatePaper = () => {
 
 const handleConfirmCreate = async () => {
   try {
+    // 强约束：题型数量/难度数量必须与总题数一致；题型分值计算总分必须与总分一致
+    const totalQuestions = Number(createForm.totalQuestions || 0)
+    const totalPoints = Number(createForm.totalPoints || 0)
+
+    const typeSum = Object.values(createForm.questionTypeDistribution || {}).reduce((a, b) => a + Number(b || 0), 0)
+    if (typeSum !== totalQuestions) {
+      ElMessage.error(`题型数量之和必须等于总题目数：题型合计${typeSum}，总题目数${totalQuestions}`)
+      return
+    }
+
+    const diffSum = Object.values(createForm.difficultyDistribution || {}).reduce((a, b) => a + Number(b || 0), 0)
+    if (diffSum !== totalQuestions) {
+      ElMessage.error(`难度数量之和必须等于总题目数：难度合计${diffSum}，总题目数${totalQuestions}`)
+      return
+    }
+
+    const calculatedPoints = Object.keys(createForm.questionTypeDistribution || {}).reduce((sum, typeKey) => {
+      const cnt = Number(createForm.questionTypeDistribution[typeKey] || 0)
+      const p = Number(createForm.questionTypePoints?.[typeKey] || 0)
+      return sum + cnt * p
+    }, 0)
+    if (calculatedPoints !== totalPoints) {
+      ElMessage.error(`题型分值计算总分为${calculatedPoints}，与设置总分${totalPoints}不一致`)
+      return
+    }
+
     submitting.value = true
     const response = await paperApi.generatePaper(createForm)
     
@@ -738,16 +772,7 @@ const handleCreateExam = (row) => {
   createExamDialogVisible.value = true
 }
 
-const handleActionCommand = (command, row) => {
-  switch (command) {
-    case 'createExam':
-      handleCreateExam(row)
-      break
-    case 'delete':
-      handleDeletePaper(row)
-      break
-  }
-}
+// 已移除“更多”下拉菜单（操作按钮已直接展示）
 
 const handleDeletePaper = async (row) => {
   try {
@@ -797,16 +822,25 @@ const resetCreateForm = () => {
     totalQuestions: 20,
     totalPoints: 100,
     questionTypeDistribution: {
-      'SINGLE_CHOICE': 10,
-      'MULTIPLE_CHOICE': 5,
-      'TRUE_FALSE': 3,
-      'FILL_BLANK': 2,
-      'SUBJECTIVE': 0
+      'SINGLE_CHOICE': 0,
+      'MULTIPLE_CHOICE': 0,
+      'TRUE_FALSE': 0,
+      'FILL_BLANK': 0,
+      'SUBJECTIVE': 0,
+      'PROGRAMMING': 0
+    },
+    questionTypePoints: {
+      'SINGLE_CHOICE': 0,
+      'MULTIPLE_CHOICE': 0,
+      'TRUE_FALSE': 0,
+      'FILL_BLANK': 0,
+      'SUBJECTIVE': 0,
+      'PROGRAMMING': 0
     },
     difficultyDistribution: {
-      'EASY': 5,
-      'MEDIUM': 10,
-      'HARD': 5
+      'EASY': 0,
+      'MEDIUM': 0,
+      'HARD': 0
     }
   })
 }

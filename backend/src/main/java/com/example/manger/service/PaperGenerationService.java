@@ -41,7 +41,7 @@ public class PaperGenerationService {
     public PaperResponse createPaperManual(PaperManualCreateRequest request, Long teacherId) {
         // 1. 基础校验
         // 验证课程是否存在
-        Course course = courseRepository.findById(request.getCourseId())
+        courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND, "课程不存在"));
 
         // 验证班级（如果传入）
@@ -148,7 +148,7 @@ public class PaperGenerationService {
     @Transactional
     public PaperResponse generatePaper(PaperGenerationRequest request, Long teacherId) {
         // 验证课程是否存在
-        Course course = courseRepository.findById(request.getCourseId())
+        courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND, "课程不存在"));
         
         // 如果提供了班级ID，验证班级是否存在
@@ -157,6 +157,9 @@ public class PaperGenerationService {
                     .orElseThrow(() -> new BusinessException(ErrorCode.CLASS_NOT_FOUND, "班级不存在"));
         }
         
+        // 创建试卷前，校验组卷参数，避免“超配后随机丢弃”
+        validateGenerationStrategy(request);
+
         // 创建试卷
         Paper paper = new Paper();
         paper.setPaperCode(generatePaperCode());
@@ -186,206 +189,283 @@ public class PaperGenerationService {
         
         return convertToResponse(savedPaper);
     }
+
+    private void validateGenerationStrategy(PaperGenerationRequest request) {
+        Integer totalQuestions = request.getTotalQuestions();
+        Integer totalPoints = request.getTotalPoints();
+
+        if (totalQuestions == null || totalQuestions <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "总题目数不能为空");
+        }
+        if (totalPoints == null || totalPoints <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "总分不能为空");
+        }
+
+        // 题型数量之和必须等于总题数
+        if (request.getQuestionTypeDistribution() != null && !request.getQuestionTypeDistribution().isEmpty()) {
+            int typeSum = request.getQuestionTypeDistribution().values().stream()
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
+                    .sum();
+            if (typeSum != totalQuestions) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR,
+                        String.format("题型数量之和必须等于总题目数：题型合计%d，总题目数%d", typeSum, totalQuestions));
+            }
+        }
+
+        // 难度数量之和必须等于总题数
+        if (request.getDifficultyDistribution() != null && !request.getDifficultyDistribution().isEmpty()) {
+            int diffSum = request.getDifficultyDistribution().values().stream()
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
+                    .sum();
+            if (diffSum != totalQuestions) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR,
+                        String.format("难度数量之和必须等于总题目数：难度合计%d，总题目数%d", diffSum, totalQuestions));
+            }
+        }
+
+        // 若提供了题型单题分值，则校验题型总分是否与总分一致
+        if (request.getQuestionTypePoints() != null && !request.getQuestionTypePoints().isEmpty()) {
+            if (request.getQuestionTypeDistribution() == null || request.getQuestionTypeDistribution().isEmpty()) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "设置了题型分值时，必须同时设置题型数量");
+            }
+
+            int calculatedTotal = 0;
+            for (Map.Entry<String, Integer> entry : request.getQuestionTypeDistribution().entrySet()) {
+                String type = entry.getKey();
+                int count = entry.getValue() != null ? entry.getValue() : 0;
+                if (count <= 0) continue;
+
+                Integer pointsPerQuestion = request.getQuestionTypePoints().get(type);
+                if (pointsPerQuestion == null || pointsPerQuestion <= 0) {
+                    throw new BusinessException(ErrorCode.PARAM_ERROR,
+                            String.format("题型[%s]数量为%d题，请设置该题型的单题分值", type, count));
+                }
+                calculatedTotal += count * pointsPerQuestion;
+            }
+
+            if (calculatedTotal != totalPoints) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR,
+                        String.format("题型分值计算的总分为%d，与设置的总分%d不一致", calculatedTotal, totalPoints));
+            }
+        }
+    }
     
     /**
      * 智能选题算法 - 按题型顺序组织试卷
      */
     private List<Question> selectQuestions(PaperGenerationRequest request) {
-        // 新增：提前校验总可用题目数
-        List<Question> allValidQuestions = questionRepository.findByCourseIdAndIsActiveTrue(request.getCourseId());
-        // 先过滤难度（不限制数量），得到该课程下所有符合难度的题目
-        List<Question> difficultyValidQuestions = filterByDifficulty(allValidQuestions, request.getDifficultyDistribution());
-        int totalValidCount = difficultyValidQuestions.size();
+        List<Question> allQuestions = questionRepository.findByCourseIdAndIsActiveTrue(request.getCourseId());
+        if (allQuestions == null) allQuestions = new ArrayList<>();
 
-        if (totalValidCount < request.getTotalQuestions()) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR,
-                    String.format("当前课程下符合难度要求的题目仅%d道，无法生成%d道题的试卷",
-                            totalValidCount, request.getTotalQuestions()));
-        }
+        Map<String, Integer> typeDistribution = request.getQuestionTypeDistribution();
+        Map<String, Integer> difficultyDistribution = request.getDifficultyDistribution();
 
-
-        System.out.println("Starting question selection for courseId: " + request.getCourseId());
-        System.out.println("Total questions requested: " + request.getTotalQuestions());
-
-        List<Question> selectedQuestions = new ArrayList<>();
-
-        // 定义题型顺序：单选题 → 多选题 → 判断题 → 填空题 → 主观题 → 程序题
+        // 题型顺序：单选 → 多选 → 判断 → 填空 → 主观 → 程序
         String[] questionTypeOrder = {
-            "SINGLE_CHOICE",    // 单选题
-            "MULTIPLE_CHOICE",  // 多选题
-            "TRUE_FALSE",       // 判断题
-            "FILL_BLANK",       // 填空题
-            "SUBJECTIVE",       // 主观题
-            "PROGRAMMING"       // 程序题
+                "SINGLE_CHOICE",
+                "MULTIPLE_CHOICE",
+                "TRUE_FALSE",
+                "FILL_BLANK",
+                "SUBJECTIVE",
+                "PROGRAMMING"
         };
 
-        // 根据题型分布选题，按照固定顺序
-        Map<String, Integer> typeDistribution = request.getQuestionTypeDistribution();
-        System.out.println("Question type distribution: " + typeDistribution);
+        // 允许的难度（由 difficultyDistribution 的 key 决定）
+        Map<Question.DifficultyLevel, Integer> remainingDifficultyQuota = new EnumMap<>(Question.DifficultyLevel.class);
+        if (difficultyDistribution != null && !difficultyDistribution.isEmpty()) {
+            for (Map.Entry<String, Integer> entry : difficultyDistribution.entrySet()) {
+                try {
+                    Question.DifficultyLevel level = Question.DifficultyLevel.valueOf(entry.getKey());
+                    remainingDifficultyQuota.put(level, Math.max(0, entry.getValue() != null ? entry.getValue() : 0));
+                } catch (IllegalArgumentException ignored) {
+                    // 忽略非法难度
+                }
+            }
+        }
 
+        // 预分组：type -> difficulty -> List<Question>
+        Map<Question.QuestionType, Map<Question.DifficultyLevel, List<Question>>> pool = allQuestions.stream()
+                .filter(q -> q.getType() != null && q.getDifficulty() != null)
+                .collect(Collectors.groupingBy(
+                        Question::getType,
+                        Collectors.groupingBy(Question::getDifficulty)
+                ));
+
+        // 打散每个小池子的顺序
+        for (Map<Question.DifficultyLevel, List<Question>> byDiff : pool.values()) {
+            for (List<Question> list : byDiff.values()) {
+                Collections.shuffle(list);
+            }
+        }
+
+        List<Question> selected = new ArrayList<>();
+        Set<Long> selectedIds = new HashSet<>();
+
+        // 如果指定了题型分布：严格按题型数量选
         if (typeDistribution != null && !typeDistribution.isEmpty()) {
-            // 按照预定义的顺序选题
-            for (String questionType : questionTypeOrder) {
-                Integer count = typeDistribution.get(questionType);
-                if (count != null && count > 0) {
-                    System.out.println("Selecting " + count + " questions of type: " + questionType);
-                    List<Question> questions = selectQuestionsByType(questionType, count, request);
-                    selectedQuestions.addAll(questions);
-                    System.out.println("Selected " + questions.size() + " " + questionType + " questions");
+            for (String typeKey : questionTypeOrder) {
+                Integer need = typeDistribution.get(typeKey);
+                if (need == null || need <= 0) continue;
+
+                Question.QuestionType type;
+                try {
+                    type = Question.QuestionType.valueOf(typeKey);
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+
+                for (int i = 0; i < need; i++) {
+                    Question picked = pickOneQuestionWithDifficultyQuota(type, pool, remainingDifficultyQuota, selectedIds);
+                    if (picked == null) {
+                        throw new BusinessException(
+                                ErrorCode.PARAM_ERROR,
+                                buildInsufficientMessage(type, need, pool, remainingDifficultyQuota)
+                        );
+                    }
+                    selected.add(picked);
+                    selectedIds.add(picked.getId());
                 }
             }
         } else {
-            // 如果没有指定题型分布，按比例随机选择题目
-            System.out.println("No type distribution specified, selecting random questions");
-            selectedQuestions = selectRandomQuestions(request);
-        }
-
-        System.out.println("After type-based selection: " + selectedQuestions.size() + " questions");
-
-        // 如果题目数量不足，补充随机题目
-        if (selectedQuestions.size() < request.getTotalQuestions()) {
-            int needMore = request.getTotalQuestions() - selectedQuestions.size();
-            System.out.println("Need " + needMore + " more questions, selecting random ones");
-            List<Question> additionalQuestions = selectRandomQuestions(request, needMore, selectedQuestions);
-            selectedQuestions.addAll(additionalQuestions);
-        }
-
-        // 注意：这里不再随机打乱题目顺序，保持题型顺序
-        // 每个题型内部的题目顺序可以随机，但题型之间的顺序保持固定
-
-        List<Question> result = selectedQuestions.stream()
-                .limit(request.getTotalQuestions())
-                .collect(Collectors.toList());
-
-        System.out.println("Final selected questions: " + result.size());
-        return result;
-    }
-    
-    /**
-     * 根据题型选择题目
-     */
-    private List<Question> selectQuestionsByType(String questionType, Integer count, PaperGenerationRequest request) {
-        try {
-            // 构建查询条件
-            Question.QuestionType type = Question.QuestionType.valueOf(questionType);
-            List<Question> questions = questionRepository.findByTypeAndCourseIdAndIsActiveTrue(
-                    type, 
-                    request.getCourseId()
-            );
-            
-            System.out.println("Found " + questions.size() + " questions for type: " + questionType + ", courseId: " + request.getCourseId());
-            
-            // 根据难度分布筛选
-            if (request.getDifficultyDistribution() != null && !request.getDifficultyDistribution().isEmpty()) {
-                questions = filterByDifficulty(questions, request.getDifficultyDistribution());
-                System.out.println("After difficulty filtering: " + questions.size() + " questions");
+            // 未指定题型分布：只按难度配额（若有）随机选 totalQuestions
+            int need = request.getTotalQuestions();
+            for (int i = 0; i < need; i++) {
+                Question picked = pickOneAnyTypeWithDifficultyQuota(pool, remainingDifficultyQuota, selectedIds);
+                if (picked == null) {
+                    throw new BusinessException(
+                            ErrorCode.PARAM_ERROR,
+                            "题库题目不足，无法满足你设置的难度数量要求"
+                    );
+                }
+                selected.add(picked);
+                selectedIds.add(picked.getId());
             }
-            
-            // 随机选择指定数量的题目
-            Collections.shuffle(questions);
-            List<Question> result = questions.stream()
-                    .limit(count)
-                    .collect(Collectors.toList());
-            
-            System.out.println("Selected " + result.size() + " questions for type: " + questionType);
-            return result;
-        } catch (IllegalArgumentException e) {
-            System.err.println("Invalid question type: " + questionType);
-            return new ArrayList<>();
-        } catch (Exception e) {
-            System.err.println("Error selecting questions by type: " + e.getMessage());
-            return new ArrayList<>();
         }
+
+        // 最终数量保障（validate 已保证总数一致）
+        return selected.stream().limit(request.getTotalQuestions()).collect(Collectors.toList());
+    }
+
+    private Question pickOneQuestionWithDifficultyQuota(
+            Question.QuestionType type,
+            Map<Question.QuestionType, Map<Question.DifficultyLevel, List<Question>>> pool,
+            Map<Question.DifficultyLevel, Integer> remainingDifficultyQuota,
+            Set<Long> selectedIds
+    ) {
+        Map<Question.DifficultyLevel, List<Question>> byDiff = pool.getOrDefault(type, Collections.emptyMap());
+
+        // 有难度配额就按配额挑；没有配额就随便挑
+        if (remainingDifficultyQuota != null && !remainingDifficultyQuota.isEmpty()) {
+            for (Map.Entry<Question.DifficultyLevel, Integer> entry : remainingDifficultyQuota.entrySet()) {
+                if (entry.getValue() == null || entry.getValue() <= 0) continue;
+                Question.DifficultyLevel level = entry.getKey();
+                List<Question> candidates = byDiff.getOrDefault(level, Collections.emptyList());
+                Question q = popFirstNotSelected(candidates, selectedIds);
+                if (q != null) {
+                    remainingDifficultyQuota.put(level, entry.getValue() - 1);
+                    return q;
+                }
+            }
+            return null;
+        }
+
+        // 无难度约束：从各难度池随便拿一个
+        for (List<Question> candidates : byDiff.values()) {
+            Question q = popFirstNotSelected(candidates, selectedIds);
+            if (q != null) return q;
+        }
+        return null;
+    }
+
+    private Question pickOneAnyTypeWithDifficultyQuota(
+            Map<Question.QuestionType, Map<Question.DifficultyLevel, List<Question>>> pool,
+            Map<Question.DifficultyLevel, Integer> remainingDifficultyQuota,
+            Set<Long> selectedIds
+    ) {
+        if (remainingDifficultyQuota != null && !remainingDifficultyQuota.isEmpty()) {
+            for (Map.Entry<Question.DifficultyLevel, Integer> entry : remainingDifficultyQuota.entrySet()) {
+                if (entry.getValue() == null || entry.getValue() <= 0) continue;
+                Question.DifficultyLevel level = entry.getKey();
+
+                // 从所有题型里找一个该难度的
+                for (Map<Question.DifficultyLevel, List<Question>> byDiff : pool.values()) {
+                    List<Question> candidates = byDiff.getOrDefault(level, Collections.emptyList());
+                    Question q = popFirstNotSelected(candidates, selectedIds);
+                    if (q != null) {
+                        remainingDifficultyQuota.put(level, entry.getValue() - 1);
+                        return q;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // 无难度约束：任意题型任意难度取
+        for (Map<Question.DifficultyLevel, List<Question>> byDiff : pool.values()) {
+            for (List<Question> candidates : byDiff.values()) {
+                Question q = popFirstNotSelected(candidates, selectedIds);
+                if (q != null) return q;
+            }
+        }
+        return null;
+    }
+
+    private Question popFirstNotSelected(List<Question> candidates, Set<Long> selectedIds) {
+        if (candidates == null || candidates.isEmpty()) return null;
+        for (Question q : candidates) {
+            if (q != null && q.getId() != null && !selectedIds.contains(q.getId())) {
+                selectedIds.add(q.getId());
+                return q;
+            }
+        }
+        return null;
+    }
+
+    private String buildInsufficientMessage(
+            Question.QuestionType type,
+            int needCount,
+            Map<Question.QuestionType, Map<Question.DifficultyLevel, List<Question>>> pool,
+            Map<Question.DifficultyLevel, Integer> remainingDifficultyQuota
+    ) {
+        Map<Question.DifficultyLevel, List<Question>> byDiff = pool.getOrDefault(type, Collections.emptyMap());
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("题库不足，无法满足组卷配置：题型[")
+                .append(type.name())
+                .append("]数量需求为")
+                .append(needCount)
+                .append("题。");
+
+        if (remainingDifficultyQuota != null && !remainingDifficultyQuota.isEmpty()) {
+            sb.append(" 当前仍需难度配额：");
+            List<String> remain = new ArrayList<>();
+            for (Map.Entry<Question.DifficultyLevel, Integer> e : remainingDifficultyQuota.entrySet()) {
+                int v = e.getValue() != null ? e.getValue() : 0;
+                if (v > 0) remain.add(e.getKey().name() + "=" + v);
+            }
+            sb.append(remain.isEmpty() ? "无" : String.join(", ", remain));
+
+            sb.append("。该题型在各难度可用题数：");
+            List<String> avail = new ArrayList<>();
+            for (Question.DifficultyLevel level : Question.DifficultyLevel.values()) {
+                int size = byDiff.getOrDefault(level, Collections.emptyList()).size();
+                avail.add(level.name() + "=" + size);
+            }
+            sb.append(String.join(", ", avail));
+        }
+
+        return sb.toString();
     }
     
-    /**
-     * 随机选择题目
-     */
-    private List<Question> selectRandomQuestions(PaperGenerationRequest request) {
-        return selectRandomQuestions(request, request.getTotalQuestions());
-    }
-
-    // 新增重载方法：排除已选题目
-    private List<Question> selectRandomQuestions(PaperGenerationRequest request, Integer count, List<Question> excludeQuestions) {
-        Set<Long> excludeIds = excludeQuestions.stream().map(Question::getId).collect(Collectors.toSet());
-        List<Question> questions = questionRepository.findByCourseIdAndIsActiveTrue(request.getCourseId())
-                .stream()
-                .filter(q -> !excludeIds.contains(q.getId())) // 排除已选
-                .collect(Collectors.toList());
-
-        if (request.getDifficultyDistribution() != null && !request.getDifficultyDistribution().isEmpty()) {
-            questions = filterByDifficulty(questions, request.getDifficultyDistribution());
-        }
-
-        Collections.shuffle(questions);
-        return questions.stream()
-                .limit(count)
-                .collect(Collectors.toList());
-    }
-
-    private List<Question> selectRandomQuestions(PaperGenerationRequest request, Integer count) {
-        List<Question> questions = questionRepository.findByCourseIdAndIsActiveTrue(request.getCourseId());
-        
-        // 根据难度分布筛选
-        if (request.getDifficultyDistribution() != null && !request.getDifficultyDistribution().isEmpty()) {
-            questions = filterByDifficulty(questions, request.getDifficultyDistribution());
-        }
-        
-        Collections.shuffle(questions);
-        return questions.stream()
-                .limit(count)
-                .collect(Collectors.toList());
-    }
+    // 旧版按题型/随机补题逻辑已废弃（改为“题型×难度配额”强约束选题），避免不足时“凑数”导致题型混入
     
     /**
      * 根据难度分布筛选题目
      */
-    private List<Question> filterByDifficulty(List<Question> questions, Map<String, Integer> difficultyDistribution) {
-        // 1. 计算难度分布的总需求数
-        int totalDifficultyCount = difficultyDistribution.values().stream().mapToInt(Integer::intValue).sum();
-        if (totalDifficultyCount == 0 || questions.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        // 2. 分组统计各难度的可用题目
-        Map<Question.DifficultyLevel, List<Question>> difficultyGroup = questions.stream()
-                .collect(Collectors.groupingBy(Question::getDifficulty));
-
-        // 3. 按需求比例分配题目（核心修复）
-        List<Question> filteredQuestions = new ArrayList<>();
-        // 记录各难度实际选中数
-        Map<Question.DifficultyLevel, Integer> actualSelected = new HashMap<>();
-
-        // 第一步：优先满足各难度的最小需求
-        for (Map.Entry<String, Integer> entry : difficultyDistribution.entrySet()) {
-            String difficultyStr = entry.getKey();
-            int requiredCount = entry.getValue();
-            try {
-                Question.DifficultyLevel level = Question.DifficultyLevel.valueOf(difficultyStr);
-                List<Question> levelQuestions = difficultyGroup.getOrDefault(level, new ArrayList<>());
-                // 取该难度下可用的数量（最多取需求数）
-                int selectCount = Math.min(requiredCount, levelQuestions.size());
-                filteredQuestions.addAll(levelQuestions.subList(0, selectCount));
-                actualSelected.put(level, selectCount);
-            } catch (IllegalArgumentException e) {
-                System.err.println("无效难度类型: " + difficultyStr);
-            }
-        }
-
-        // 4. 若总数不足，用剩余可用题目补充（降级策略）
-        int remainingNeed = totalDifficultyCount - filteredQuestions.size();
-        if (remainingNeed > 0) {
-            // 收集所有未被选中的题目（跨难度补充）
-            Set<Long> selectedIds = filteredQuestions.stream().map(Question::getId).collect(Collectors.toSet());
-            List<Question> remainingQuestions = questions.stream()
-                    .filter(q -> !selectedIds.contains(q.getId()))
-                    .limit(remainingNeed)
-                    .collect(Collectors.toList());
-            filteredQuestions.addAll(remainingQuestions);
-        }
-
-        return filteredQuestions;
-    }
+    // 旧的“按难度过滤（带降级补齐）”逻辑已废弃：
+    // 新算法会严格按 difficultyDistribution 的数量配额选题，不再进行降级补齐。
     /**
      * 保存试卷题目关联 - 新版本：存储到Paper的questions字段
      */
@@ -404,6 +484,7 @@ public class PaperGenerationService {
         
         // 构建题目列表
         List<Map<String, Object>> questionList = new ArrayList<>();
+        Map<String, Integer> typePoints = request.getQuestionTypePoints();
         int basePoints = totalPoints / questionCount;
         int remainingPoints = totalPoints % questionCount;
         
@@ -413,8 +494,13 @@ public class PaperGenerationService {
             questionData.put("questionId", question.getId());
             questionData.put("questionOrder", i + 1);
             
-            // 分配分数，前remainingPoints个题目多分配1分
-            int points = basePoints + (i < remainingPoints ? 1 : 0);
+            int points;
+            if (typePoints != null && !typePoints.isEmpty() && question.getType() != null) {
+                points = typePoints.getOrDefault(question.getType().name(), basePoints);
+            } else {
+                // 兼容旧逻辑：按总分平均分配
+                points = basePoints + (i < remainingPoints ? 1 : 0);
+            }
             questionData.put("points", points);
             
             questionList.add(questionData);

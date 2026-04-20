@@ -49,7 +49,7 @@
         </el-menu-item>
         <el-menu-item index="score-analysis">
           <el-icon><TrendCharts /></el-icon>
-          <span>成绩分析</span>
+          <span>批改试卷</span>
         </el-menu-item>
         <el-menu-item index="monitoring">
           <el-icon><View /></el-icon>
@@ -137,7 +137,7 @@ const currentPageTitle = computed(() => {
     'exam-grouping': '组卷管理',
     'exam-management': '考试管理',
     'student-management': '学生管理',
-    'score-analysis': '成绩分析',
+    'score-analysis': '批改试卷',
     'monitoring': '监考中心',
     'settings': '系统设置'
   }

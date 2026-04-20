@@ -110,9 +110,8 @@
         :scroll-x="true"
       >
         <el-table-column prop="examCode" label="考试代码" width="120" show-overflow-tooltip />
-        <el-table-column prop="examName" label="考试名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="paperName" label="试卷名称" width="100" show-overflow-tooltip />
-        <el-table-column prop="className" label="班级" width="80" show-overflow-tooltip />
+        <el-table-column prop="examName" label="考试名称" width="150" show-overflow-tooltip />
+        <el-table-column prop="className" label="班级" width="120" show-overflow-tooltip />
         <el-table-column prop="startTime" label="开始时间" width="140" sortable>
           <template #default="{ row }">
             {{ formatDateTime(row.startTime) }}
@@ -123,13 +122,6 @@
             {{ formatDateTime(row.endTime) }}
           </template>
         </el-table-column>
-        <el-table-column prop="durationMinutes" label="时长" width="60" align="center">
-          <template #default="{ row }">
-            {{ row.durationMinutes }}分钟
-          </template>
-        </el-table-column>
-        <el-table-column prop="studentCount" label="应考" width="60" align="center" />
-        <el-table-column prop="participatedCount" label="实考" width="60" align="center" />
         <el-table-column prop="status" label="状态" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
@@ -142,7 +134,7 @@
             {{ formatDate(row.createdAt) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="420" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" size="small" @click="handleViewExam(row)">
@@ -158,41 +150,49 @@
                 <el-icon><Edit /></el-icon>
                 编辑
               </el-button>
-              <el-dropdown @command="(command) => handleActionCommand(command, row)" size="small" trigger="click">
-                <el-button size="small" type="info">
-                  <el-icon><MoreFilled /></el-icon>
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item 
-                      v-if="row.status === 'SCHEDULED'" 
-                      command="start"
-                    >
-                      <el-icon><VideoPlay /></el-icon>
-                      开始考试
-                    </el-dropdown-item>
-                    <el-dropdown-item 
-                      v-if="row.status === 'ONGOING'" 
-                      command="end"
-                    >
-                      <el-icon><VideoPause /></el-icon>
-                      结束考试
-                    </el-dropdown-item>
-                    <el-dropdown-item command="students">
-                      <el-icon><User /></el-icon>
-                      查看学生
-                    </el-dropdown-item>
-                    <el-dropdown-item command="toggleReview">
-                      <el-icon><View /></el-icon>
-                      {{ row.allowReview ? '禁止查看答案' : '允许查看答案' }}
-                    </el-dropdown-item>
-                    <el-dropdown-item command="delete" divided>
-                      <el-icon><Delete /></el-icon>
-                      删除
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <el-button
+                v-if="row.status === 'SCHEDULED'"
+                type="success"
+                size="small"
+                @click="handleStartExam(row)"
+              >
+                <el-icon><VideoPlay /></el-icon>
+                开始
+              </el-button>
+              <el-button
+                v-if="row.status === 'ONGOING'"
+                type="warning"
+                size="small"
+                @click="handleEndExam(row)"
+              >
+                <el-icon><VideoPause /></el-icon>
+                结束
+              </el-button>
+              <el-button
+                type="info"
+                size="small"
+                @click="handleViewStudents(row)"
+              >
+                <el-icon><User /></el-icon>
+                学生
+              </el-button>
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                @click="handleToggleAllowReview(row)"
+              >
+                <el-icon><View /></el-icon>
+                {{ row.allowReview ? '禁看' : '允许看' }}
+              </el-button>
+              <el-button
+                type="danger"
+                size="small"
+                @click="handleDeleteExam(row)"
+              >
+                <el-icon><Delete /></el-icon>
+                删除
+              </el-button>
             </div>
           </template>
         </el-table-column>
@@ -419,7 +419,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { 
   Refresh, ArrowDown, Delete, VideoPlay, VideoPause, User, 
-  Document, Search, RefreshLeft, View, Edit, Check, Clock, MoreFilled
+  Document, Search, RefreshLeft, View, Edit, Check, Clock
 } from '@element-plus/icons-vue'
 import { examApi } from '@/api/admin'
 
@@ -645,25 +645,7 @@ const handleViewExam = async (row) => {
   }
 }
 
-const handleActionCommand = async (command, row) => {
-  switch (command) {
-    case 'start':
-      await handleStartExam(row)
-      break
-    case 'end':
-      await handleEndExam(row)
-      break
-    case 'students':
-      await handleViewStudents(row)
-      break
-    case 'toggleReview':
-      await handleToggleAllowReview(row)
-      break
-    case 'delete':
-      await handleDeleteExam(row)
-      break
-  }
-}
+// 已移除“更多”下拉菜单（操作按钮已直接展示）
 
 const handleStartExam = async (row) => {
   try {

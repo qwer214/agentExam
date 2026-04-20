@@ -45,6 +45,9 @@ public class PaperGenerationRequest {
     
     // 题型分布：{"SINGLE_CHOICE": 10, "MULTIPLE_CHOICE": 5, "TRUE_FALSE": 5, "FILL_BLANK": 3, "SUBJECTIVE": 2}
     private Map<String, Integer> questionTypeDistribution;
+
+    // 题型单题分值：{"SINGLE_CHOICE": 2, "MULTIPLE_CHOICE": 3, ...}
+    private Map<String, Integer> questionTypePoints;
     
     // 知识点分布（可选）
     private Map<Long, Integer> knowledgePointDistribution;
