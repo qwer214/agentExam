@@ -1653,7 +1653,11 @@ public class ExamService {
      * 获取当前用户ID
      */
     private Long getCurrentUserId() {
-        return BaseContext.getCurrentId();
+        Long userId = BaseContext.getCurrentId();
+        if (userId == null) {
+            throw new RuntimeException("用户未登录或会话已过期");
+        }
+        return userId;
     }
     
     /**
@@ -1859,6 +1863,11 @@ public class ExamService {
     public Map<String, Object> getDashboardStats() {
         // 获取当前用户ID
         Long teacherId = BaseContext.getCurrentId();
+        
+        // 检查用户是否已登录
+        if (teacherId == null) {
+            throw new RuntimeException("用户未登录或会话已过期");
+        }
 
         //Long questionBankCount = questionRepository.count();
         // 获取我管理的题库总数

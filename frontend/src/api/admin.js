@@ -1218,3 +1218,58 @@ export const questionApi = {
   getQuestionsByCourse,
   importQuestions
 }
+
+// ==================== R2 存储 API（图片上传） ====================
+
+// 上传图片到 R2 存储桶
+export function uploadImageToR2(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request({
+    url: '/api/storage/upload',
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
+// 上传图片到 R2 存储桶的指定目录
+export function uploadImageToR2Directory(file, directory) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request({
+    url: `/api/storage/upload/${directory}`,
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
+// 删除 R2 存储桶中的图片
+export function deleteImageFromR2(imageUrl) {
+  return request({
+    url: '/api/storage/delete',
+    method: 'delete',
+    params: { url: imageUrl }
+  })
+}
+
+// 获取 R2 存储状态
+export function getR2StorageStatus() {
+  return request({
+    url: '/api/storage/status',
+    method: 'get'
+  })
+}
+
+// R2 存储 API 对象
+export const storageApi = {
+  uploadImage: uploadImageToR2,
+  uploadImageToDirectory: uploadImageToR2Directory,
+  deleteImage: deleteImageFromR2,
+  getStatus: getR2StorageStatus
+}

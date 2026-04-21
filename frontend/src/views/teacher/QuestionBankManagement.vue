@@ -544,8 +544,55 @@
           />
         </el-form-item>
 
-        <el-form-item label="图片路径">
-          <el-input v-model="editingQuestion.images" placeholder="多个图片路径用分号分隔" />
+        <!-- 题目图片上传 -->
+        <el-form-item label="题目图片">
+          <div class="image-upload-container">
+            <!-- 已上传图片预览 -->
+            <div v-if="uploadedImages.length > 0" class="uploaded-images-preview">
+              <div v-for="(image, index) in uploadedImages" :key="index" class="image-preview-item">
+                <el-image
+                  :src="image.url"
+                  fit="cover"
+                  style="width: 100px; height: 100px; border-radius: 4px;"
+                  :preview-src-list="uploadedImages.map(img => img.url)"
+                />
+                <div class="image-actions">
+                  <el-button 
+                    type="danger" 
+                    size="small" 
+                    circle
+                    @click="removeImage(index)"
+                  >
+                    <el-icon><Delete /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 图片上传组件 -->
+            <el-upload
+              class="image-uploader"
+              action="#"
+              :auto-upload="false"
+              :show-file-list="false"
+              :on-change="handleImageChange"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              :disabled="uploadedImages.length >= 1"
+            >
+              <el-button v-if="uploadedImages.length < 1" type="primary" plain :loading="imageUploading">
+                <el-icon><Plus /></el-icon>
+                添加图片
+              </el-button>
+              <el-button v-else type="info" disabled>
+                最多上传1张图片
+              </el-button>
+              <template #tip>
+                <div class="el-upload__tip">
+                  支持 JPG、PNG、GIF、WebP 格式，单张图片不超过 10MB
+                </div>
+              </template>
+            </el-upload>
+          </div>
         </el-form-item>
       </el-form>
 
@@ -562,7 +609,7 @@ import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Delete, Refresh, Upload, Check, Download } from '@element-plus/icons-vue'
-import { getQuestions, deleteQuestion, batchDeleteQuestions, getQuestionStatistics, importQuestions, createQuestion, updateQuestion, getCourses } from '../../api/admin'
+import { getQuestions, deleteQuestion, batchDeleteQuestions, getQuestionStatistics, importQuestions, createQuestion, updateQuestion, getCourses, uploadImageToR2, deleteImageFromR2 } from '../../api/admin'
 
 // 响应式数据
 const route = useRoute()
@@ -607,6 +654,11 @@ const uploading = ref(false)
 const importResult = ref(null)
 const uploadRef = ref(null)
 const selectedCourseId = ref('') // 选中的课程ID
+
+// 图片上传相关
+const uploadedImages = ref([]) // 已上传的图片列表
+const imageUploading = ref(false) // 图片上传中状态
+const originalImages = ref([]) // 编辑时原始图片列表，用于对比删除
 
 // 搜索表单
 const searchForm = reactive({
@@ -764,6 +816,9 @@ const submitQuestion = async () => {
   try {
     let response
     // 准备提交数据
+    // 将上传的图片URL列表转换为分号分隔的字符串
+    const imagesString = uploadedImages.value.map(img => img.url).join(';')
+    
     const submitData = {
       title: editingQuestion.value.title,
       content: editingQuestion.value.content,
@@ -773,7 +828,7 @@ const submitQuestion = async () => {
       tags: editingQuestion.value.tags,
       explanation: editingQuestion.value.explanation,
       programmingLanguage: editingQuestion.value.programmingLanguage,
-      images: editingQuestion.value.images,
+      images: imagesString, // 使用上传的图片URL
       courseId: editingQuestion.value.courseId // 添加课程ID字段
     }
     
@@ -901,6 +956,9 @@ const resetQuestionForm = () => {
     ],
     testCases: []
   }
+  // 清空图片列表
+  uploadedImages.value = []
+  originalImages.value = []
 }
 
 // 处理选项变化
@@ -1074,6 +1132,8 @@ const handleAdd = async () => {
   }
   
   editingQuestion.value = defaultQuestion
+  uploadedImages.value = [] // 清空已上传图片列表
+  originalImages.value = [] // 清空原始图片列表
   await loadCourseList() // 加载课程列表
   editDialogVisible.value = true
 }
@@ -1302,6 +1362,16 @@ const handleEdit = async (row) => {
     // 如果后端已经设置了isCorrect，直接使用，不需要做任何处理
   }
   
+  // 加载已有的图片
+  if (editingQuestion.value.images) {
+    const imageUrls = editingQuestion.value.images.split(';').filter(url => url.trim() !== '')
+    uploadedImages.value = imageUrls.map(url => ({ url: url.trim() }))
+    originalImages.value = [...uploadedImages.value] // 保存原始图片列表
+  } else {
+    uploadedImages.value = []
+    originalImages.value = []
+  }
+  
   await loadCourseList() // 加载课程列表
   editDialogVisible.value = true
 }
@@ -1414,6 +1484,67 @@ const formatContent = (content) => {
   return content.replace(/\n/g, '<br>')
 }
 
+// 处理图片上传
+const handleImageChange = async (file) => {
+  const rawFile = file.raw
+  
+  // 验证文件类型
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  if (!allowedTypes.includes(rawFile.type)) {
+    ElMessage.error('只支持 JPG、PNG、GIF、WebP 格式的图片')
+    return
+  }
+  
+  // 验证文件大小（10MB）
+  const maxSize = 10 * 1024 * 1024
+  if (rawFile.size > maxSize) {
+    ElMessage.error('图片大小不能超过 10MB')
+    return
+  }
+  
+  // 开始上传
+  imageUploading.value = true
+  try {
+    const response = await uploadImageToR2(rawFile)
+    if (response.code === 200 && response.data) {
+      uploadedImages.value.push({
+        url: response.data.url,
+        filename: response.data.filename
+      })
+      ElMessage.success('图片上传成功')
+    } else {
+      ElMessage.error(response.message || '图片上传失败')
+    }
+  } catch (error) {
+    console.error('图片上传失败:', error)
+    ElMessage.error('图片上传失败: ' + (error.message || '未知错误'))
+  } finally {
+    imageUploading.value = false
+  }
+}
+
+// 删除图片
+const removeImage = async (index) => {
+  const image = uploadedImages.value[index]
+  if (!image) return
+  
+  // 如果是编辑模式且该图片是原始图片，需要从R2删除
+  if (isEditMode.value && originalImages.value.some(img => img.url === image.url)) {
+    try {
+      const response = await deleteImageFromR2(image.url)
+      if (response.code !== 200) {
+        console.warn('从R2删除图片失败:', response.message)
+      }
+    } catch (error) {
+      console.error('删除图片失败:', error)
+    }
+  }
+  
+  // 从列表中移除
+  uploadedImages.value.splice(index, 1)
+  ElMessage.success('图片已移除')
+}
+
 // 获取图片URL列表
 const getImageUrls = (images) => {
   if (!images) return []
@@ -1423,11 +1554,11 @@ const getImageUrls = (images) => {
     return images
   }
   
-  // 如果是字符串，按分号或逗号分割，并添加后端地址前缀
+  // 如果是字符串，按分号或逗号分割
   if (typeof images === 'string') {
     const urls = images.split(/[;,]/).filter(url => url.trim()).map(url => url.trim())
-    // 添加后端地址前缀 (http://localhost:8080)
-    return urls.map(url => url.startsWith('http') ? url : `http://localhost:8080${url}`)
+    // R2返回的是完整的公共URL，直接返回即可
+    return urls
   }
   
   return []
@@ -1893,5 +2024,53 @@ onMounted(async () => {
   .stat-label {
     font-size: 11px;
   }
+}
+
+/* 图片上传相关样式 */
+.image-upload-container {
+  width: 100%;
+}
+
+.uploaded-images-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.image-preview-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #dcdfe6;
+}
+
+.image-preview-item .el-image {
+  width: 100%;
+  height: 100%;
+}
+
+.image-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.image-preview-item:hover .image-actions {
+  opacity: 1;
+}
+
+.image-uploader {
+  display: inline-block;
+}
+
+.image-uploader .el-upload__tip {
+  margin-top: 8px;
+  color: #909399;
+  font-size: 12px;
 }
 </style>

@@ -98,3 +98,28 @@ springdoc:
   show-actuator: false
   packages-to-scan: com.example.manger.controller
   paths-to-match: /api/**
+
+# Cloudflare R2 存储配置
+# 敏感信息（accessKey, secretKey）建议通过环境变量设置
+# 环境变量设置方式：
+#   Windows: set R2_ACCESS_KEY=your-access-key
+#   Linux/Mac: export R2_ACCESS_KEY=your-access-key
+r2:
+  # 是否启用R2存储，默认false
+  enabled: true
+  # R2 Access Key（建议通过环境变量 R2_ACCESS_KEY 设置）
+  access-key: ${R2_ACCESS_KEY:}
+  # R2 Secret Key（建议通过环境变量 R2_SECRET_KEY 设置）
+  secret-key: ${R2_SECRET_KEY:}
+  # R2 端点，格式: https://<account-id>.r2.cloudflarestorage.com
+  endpoint: https://23beaa760f47a459b0c34d2e814c434e.r2.cloudflarestorage.com
+  # R2 存储桶名称
+  bucket-name: onlineexam
+  # R2 公共访问URL前缀
+  # 若使用自定义域: https://images.your-domain.com
+  # 若使用默认URL: https://<account-id>.r2.dev/<bucket-name>
+  public-url: https://23beaa760f47a459b0c34d2e814c434e.r2.dev/onlineexam
+  # 文件上传大小限制（MB）
+  max-file-size: 10
+  # 允许的文件类型
+  allowed-file-types: image/jpeg,image/png,image/gif,image/webp
