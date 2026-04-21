@@ -43,7 +43,13 @@ public class R2Config {
      * 若使用默认URL: https://<account-id>.r2.dev/<bucket-name>
      */
     private String publicUrl;
-    
+
+    /**
+     * R2 读取专用URL前缀（用于生成数据库中的访问链接）
+     * 如果不配置此项，则使用 publicUrl
+     */
+    private String readUrl;
+
     /**
      * 是否启用R2存储
      * 默认为false，需显式开启

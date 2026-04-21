@@ -103,10 +103,13 @@ public class R2StorageUtil {
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(
                     file.getInputStream(), file.getSize()));
 
-            // 返回公共访问 URL
-            String publicUrl = r2Config.getPublicUrl().endsWith("/") 
-                    ? r2Config.getPublicUrl() + objectKey 
-                    : r2Config.getPublicUrl() + "/" + objectKey;
+            // 返回公共访问 URL（使用 readUrl 如果配置了的话）
+            String baseUrl = r2Config.getReadUrl() != null && !r2Config.getReadUrl().isEmpty()
+                    ? r2Config.getReadUrl()
+                    : r2Config.getPublicUrl();
+            String publicUrl = baseUrl.endsWith("/")
+                    ? baseUrl + objectKey
+                    : baseUrl + "/" + objectKey;
 
             log.info("Image uploaded successfully: {}", publicUrl);
             return publicUrl;
@@ -150,10 +153,13 @@ public class R2StorageUtil {
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(
                     file.getInputStream(), file.getSize()));
 
-            // 返回公共访问 URL
-            String publicUrl = r2Config.getPublicUrl().endsWith("/") 
-                    ? r2Config.getPublicUrl() + objectKey 
-                    : r2Config.getPublicUrl() + "/" + objectKey;
+            // 返回公共访问 URL（使用 readUrl 如果配置了的话）
+            String baseUrl = r2Config.getReadUrl() != null && !r2Config.getReadUrl().isEmpty()
+                    ? r2Config.getReadUrl()
+                    : r2Config.getPublicUrl();
+            String publicUrl = baseUrl.endsWith("/")
+                    ? baseUrl + objectKey
+                    : baseUrl + "/" + objectKey;
 
             log.info("Image uploaded successfully to directory {}: {}", directory, publicUrl);
             return publicUrl;

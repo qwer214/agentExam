@@ -8,6 +8,12 @@ spring:
       static-locations: classpath:/static/,file:./uploads/
   application:
     name: manger
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
   
   # 数据库配置
   datasource:
@@ -119,6 +125,7 @@ r2:
   # 若使用自定义域: https://images.your-domain.com
   # 若使用默认URL: https://<account-id>.r2.dev/<bucket-name>
   public-url: https://23beaa760f47a459b0c34d2e814c434e.r2.dev/onlineexam
+  read-url: https://pub-0087712ddc3e49e8a0c2179be47fadfa.r2.dev
   # 文件上传大小限制（MB）
   max-file-size: 10
   # 允许的文件类型

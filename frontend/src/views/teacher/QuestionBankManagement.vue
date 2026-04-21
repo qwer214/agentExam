@@ -271,10 +271,15 @@
                 :preview-src-list="getImageUrls(currentQuestion.images)"
                 :initial-index="index"
                 fit="contain"
+                referrer-policy="no-referrer"
                 style="width: 100%; max-height: 400px; cursor: pointer;"
               >
                 <template #error>
-                  <div class="image-error">图片加载失败</div>
+                  <div class="image-error">
+                    <el-icon><Picture /></el-icon>
+                    <span>图片加载失败</span>
+                    <span class="image-url">{{ imageUrl }}</span>
+                  </div>
                 </template>
               </el-image>
             </div>
@@ -1928,11 +1933,22 @@ onMounted(async () => {
 
 .image-error {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 200px;
   color: #909399;
   font-size: 14px;
+  gap: 8px;
+}
+
+.image-error .image-url {
+  font-size: 12px;
+  color: #c0c4cc;
+  word-break: break-all;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 选项输入组样式 */
