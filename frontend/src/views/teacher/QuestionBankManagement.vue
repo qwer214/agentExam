@@ -550,21 +550,16 @@
             <!-- 已上传图片预览 -->
             <div v-if="uploadedImages.length > 0" class="uploaded-images-preview">
               <div v-for="(image, index) in uploadedImages" :key="index" class="image-preview-item">
-                <el-image
-                  :src="image.url"
-                  fit="cover"
-                  style="width: 100px; height: 100px; border-radius: 4px;"
-                  :preview-src-list="uploadedImages.map(img => img.url)"
-                />
-                <div class="image-actions">
-                  <el-button 
-                    type="danger" 
-                    size="small" 
-                    circle
-                    @click="removeImage(index)"
-                  >
-                    <el-icon><Delete /></el-icon>
-                  </el-button>
+                <div class="image-wrapper">
+                  <el-image
+                    :src="image.localUrl || image.url"
+                    fit="cover"
+                    style="width: 100%; height: 100%;"
+                    :preview-src-list="uploadedImages.map(img => img.localUrl || img.url)"
+                  />
+                  <div class="image-overlay" @click.stop="removeImage(index)">
+                    <div class="delete-icon">×</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -815,9 +810,40 @@ const getDifficultyDescription = (difficulty) => {
 const submitQuestion = async () => {
   try {
     let response
+    
+    // 上传图片到R2（延迟上传）
+    const uploadedImageUrls = []
+    
+    for (const image of uploadedImages.value) {
+      if (image.file) {
+        // 本地图片需要上传到R2
+        imageUploading.value = true
+        try {
+          const uploadResponse = await uploadImageToR2(image.file)
+          if (uploadResponse.code === 200 && uploadResponse.data) {
+            uploadedImageUrls.push(uploadResponse.data.url)
+          } else {
+            ElMessage.error('图片上传失败: ' + (uploadResponse.message || '未知错误'))
+            imageUploading.value = false
+            return
+          }
+        } catch (error) {
+          console.error('图片上传失败:', error)
+          ElMessage.error('图片上传失败: ' + (error.message || '未知错误'))
+          imageUploading.value = false
+          return
+        } finally {
+          imageUploading.value = false
+        }
+      } else if (image.url) {
+        // 已有URL的图片直接使用
+        uploadedImageUrls.push(image.url)
+      }
+    }
+    
     // 准备提交数据
     // 将上传的图片URL列表转换为分号分隔的字符串
-    const imagesString = uploadedImages.value.map(img => img.url).join(';')
+    const imagesString = uploadedImageUrls.join(';')
     
     const submitData = {
       title: editingQuestion.value.title,
@@ -1502,25 +1528,17 @@ const handleImageChange = async (file) => {
     return
   }
   
-  // 开始上传
-  imageUploading.value = true
-  try {
-    const response = await uploadImageToR2(rawFile)
-    if (response.code === 200 && response.data) {
-      uploadedImages.value.push({
-        url: response.data.url,
-        filename: response.data.filename
-      })
-      ElMessage.success('图片上传成功')
-    } else {
-      ElMessage.error(response.message || '图片上传失败')
-    }
-  } catch (error) {
-    console.error('图片上传失败:', error)
-    ElMessage.error('图片上传失败: ' + (error.message || '未知错误'))
-  } finally {
-    imageUploading.value = false
+  // 生成本地预览URL
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    uploadedImages.value.push({
+      localUrl: e.target.result,
+      file: rawFile,
+      filename: rawFile.name
+    })
+    ElMessage.success('图片已添加到预览')
   }
+  reader.readAsDataURL(rawFile)
 }
 
 // 删除图片
@@ -1529,7 +1547,7 @@ const removeImage = async (index) => {
   if (!image) return
   
   // 如果是编辑模式且该图片是原始图片，需要从R2删除
-  if (isEditMode.value && originalImages.value.some(img => img.url === image.url)) {
+  if (isEditMode.value && image.url && originalImages.value.some(img => img.url === image.url)) {
     try {
       const response = await deleteImageFromR2(image.url)
       if (response.code !== 200) {
@@ -2047,21 +2065,51 @@ onMounted(async () => {
   border: 1px solid #dcdfe6;
 }
 
-.image-preview-item .el-image {
+.image-wrapper {
+  position: relative;
   width: 100%;
   height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
 }
 
-.image-actions {
+.image-overlay {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
 }
 
-.image-preview-item:hover .image-actions {
+.image-wrapper:hover .image-overlay {
   opacity: 1;
+}
+
+.delete-icon {
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.delete-icon:hover {
+  background: rgba(255, 255, 255, 0.4);
+  transform: scale(1.1);
 }
 
 .image-uploader {
