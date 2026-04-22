@@ -416,6 +416,17 @@
                 重新判分
               </el-button>
               <el-button
+                v-if="isAIGradableQuestion(currentQuestion.questionType)"
+                type="warning"
+                size="small"
+                @click="handleAIGrade"
+                :loading="aiGrading"
+                :disabled="isViewMode"
+              >
+                <el-icon v-if="aiGrading"><Loading /></el-icon>
+                AI判题
+              </el-button>
+              <el-button
                 type="success"
                 size="small"
                 @click="markAsGraded"
@@ -471,6 +482,8 @@ const currentQuestionIndex = ref(0)
 const fillBlankAnswers = ref({})
 const subjectiveAnswer = ref('')
 const saveDialogVisible = ref(false)
+// AI判题相关
+const aiGrading = ref(false)
 // 程序题相关
 const customTestInputs = ref({})
 const studentCodeRunning = ref(false)
@@ -678,6 +691,11 @@ const isObjectiveQuestion = (questionType) => {
 // 判断是否为主观题（手动判分）
 const isSubjectiveQuestion = (questionType) => {
   return ['FILL_BLANK', 'SUBJECTIVE', 'PROGRAMMING'].includes(questionType)
+}
+
+// 判断是否为AI可判题目（填空题和简答题）
+const isAIGradableQuestion = (questionType) => {
+  return ['FILL_BLANK', 'SUBJECTIVE'].includes(questionType)
 }
 
 // 获取题目类型标签
@@ -1288,9 +1306,54 @@ const autoGradeObjectiveQuestions = () => {
 // 标记为已判卷
 const markAsGraded = () => {
   if (isViewMode.value) return
-  
+
   if (currentQuestion.value) {
     currentQuestion.value.isGraded = true
+  }
+}
+
+// AI判题
+const handleAIGrade = async () => {
+  if (isViewMode.value) return
+
+  try {
+    aiGrading.value = true
+
+    const token = localStorage.getItem('token')
+    const examId = route.params.examId
+    const studentId = route.params.studentId
+
+    console.log('AI判题请求:', {
+      url: `/api/ai/grade?examId=${examId}&studentId=${studentId}`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    const response = await fetch(`/api/ai/grade?examId=${examId}&studentId=${studentId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    })
+
+    const result = await response.json()
+
+    console.log('AI判题响应:', result)
+
+    if (result.code === 200) {
+      ElMessage.success('AI判题完成，请查看判分结果')
+    } else {
+      ElMessage.error(result.message || 'AI判题失败')
+    }
+  } catch (error) {
+    console.error('AI判题失败:', error)
+    ElMessage.error('AI判题失败: ' + error.message)
+  } finally {
+    aiGrading.value = false
   }
 }
 

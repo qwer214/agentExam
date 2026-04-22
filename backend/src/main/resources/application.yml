@@ -130,3 +130,14 @@ r2:
   max-file-size: 10
   # 允许的文件类型
   allowed-file-types: image/jpeg,image/png,image/gif,image/webp
+
+# Coze 智能体配置
+coze:
+  # Coze API 地址
+  base-url: http://localhost:8888
+  # 智能体 ID
+  bot-id: "7625995093744287744"
+  # 请求超时时间（秒）
+  timeout: 120
+  # Coze API Token（建议通过环境变量 COZE_API_TOKEN 设置）
+  token: ${COZE_API_TOKEN:}
