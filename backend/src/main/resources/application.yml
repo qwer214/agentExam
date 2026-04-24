@@ -137,6 +137,10 @@ coze:
   base-url: http://localhost:8888
   # 智能体 ID
   bot-id: "7625995093744287744"
+  # 工作流 ID（work2）
+  workflow-id: "7627769179222835200"
+  # 空间 ID
+  space-id: "7625994960126345216"
   # 请求超时时间（秒）
   timeout: 120
   # Coze API Token（建议通过环境变量 COZE_API_TOKEN 设置）

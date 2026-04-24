@@ -13,6 +13,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -40,7 +41,8 @@ public class AIGradingController {
             @Parameter(description = "考试ID", required = true)
             @RequestParam Long examId,
             @Parameter(description = "学生ID", required = true)
-            @RequestParam Long studentId) {
+            @RequestParam Long studentId,
+            HttpServletRequest request) {
 
         try {
             StudentExam studentExam = studentExamRepository.findByExamIdAndStudentIdAndIsActiveTrue(examId, studentId)
@@ -98,12 +100,13 @@ public class AIGradingController {
                 return ApiResponse.error("没有找到需要判分的填空题或简答题");
             }
 
-            String query = String.format("自动判题功能，examId：%d，studentId：%d，token：%s", 
-                    examId, studentId, cozeConfig.getToken());
-            log.info("AI判题请求: examId={}, studentId={}, 题目数量={}", examId, studentId,
-                    fillBlankQuestions.size() + subjectiveQuestions.size());
+            String jwtAuthorization = request.getHeader("Authorization");
+            log.info("AI判题工作流请求: examId={}, studentId={}, 题目数量={}, workflowId={}, spaceId={}",
+                    examId, studentId,
+                    fillBlankQuestions.size() + subjectiveQuestions.size(),
+                    cozeConfig.getWorkflowId(), cozeConfig.getSpaceId());
 
-            String aiResponse = cozeService.chat(query, examId, studentId);
+            String aiResponse = cozeService.runWorkflow(examId, studentId, jwtAuthorization);
             log.info("AI判题响应: {}", aiResponse);
 
             Map<String, Object> result = new HashMap<>();
