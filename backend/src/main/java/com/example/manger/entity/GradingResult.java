@@ -40,6 +40,10 @@ public class GradingResult {
     @Column(name = "grading_data", columnDefinition = "JSON", nullable = false)
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> gradingData;
+
+    @Column(name = "ai_grade", columnDefinition = "JSON")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, Object> aiGrade;
     
     @Column(name = "total_score", precision = 5, scale = 2)
     private BigDecimal totalScore = BigDecimal.ZERO;
@@ -83,6 +87,9 @@ public class GradingResult {
     
     public Map<String, Object> getGradingData() { return gradingData; }
     public void setGradingData(Map<String, Object> gradingData) { this.gradingData = gradingData; }
+
+    public Map<String, Object> getAiGrade() { return aiGrade; }
+    public void setAiGrade(Map<String, Object> aiGrade) { this.aiGrade = aiGrade; }
     
     public BigDecimal getTotalScore() { return totalScore; }
     public void setTotalScore(BigDecimal totalScore) { this.totalScore = totalScore; }

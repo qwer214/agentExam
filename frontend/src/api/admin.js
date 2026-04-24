@@ -1031,6 +1031,15 @@ export function submitGradingResult(gradingData) {
   })
 }
 
+// 清空AI判卷结果（重置主观题时调用）
+export function clearAIGrade(examId, studentId) {
+  return request({
+    url: '/api/ai/grade/clear',
+    method: 'post',
+    data: { examId, studentId }
+  })
+}
+
 // 获取用户信息
 export function getUserById(id) {
   return request({
@@ -1086,6 +1095,7 @@ export const examApi = {
   getStudentAnswers,
   saveGradingResult,
   submitGradingResult,
+  clearAIGrade,
   getStudentInfo,
   getStudentExamResult,
   getDashboardStats,

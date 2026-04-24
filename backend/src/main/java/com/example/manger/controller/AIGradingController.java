@@ -8,6 +8,8 @@ import com.example.manger.entity.StudentExam;
 import com.example.manger.repository.*;
 import com.example.manger.service.CozeService;
 import com.example.manger.service.ExamService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +25,7 @@ import java.util.*;
 @RequiredArgsConstructor
 @Slf4j
 public class AIGradingController {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final CozeService cozeService;
     private final CozeConfig cozeConfig;
@@ -30,7 +33,6 @@ public class AIGradingController {
     private final StudentExamRepository studentExamRepository;
     private final QuestionRepository questionRepository;
     private final StudentAnswerRepository studentAnswerRepository;
-    private final PaperRepository paperRepository;
 
     @Operation(summary = "AI自动判题", description = "调用Coze智能体自动判分（仅限填空题和简答题）")
     @PostMapping("/grade")
@@ -118,6 +120,62 @@ public class AIGradingController {
         } catch (Exception e) {
             log.error("AI判题失败", e);
             return ApiResponse.error("AI判题失败: " + e.getMessage());
+        }
+    }
+
+    @Operation(summary = "保存AI判卷结果", description = "供Coze工作流HTTP节点回调，将AI打分和解析写入grading_results.ai_grade并更新分数")
+    @PostMapping("/grade/result")
+    public ApiResponse<String> saveAIGradeResult(@RequestBody Map<String, Object> request) {
+        try {
+            if (request == null) {
+                return ApiResponse.error("请求体不能为空");
+            }
+            Object examIdObj = request.get("examId");
+            Object studentIdObj = request.get("studentId");
+            if (examIdObj == null || studentIdObj == null) {
+                return ApiResponse.error("缺少examId或studentId");
+            }
+
+            Long examId = Long.valueOf(examIdObj.toString());
+            Long studentId = Long.valueOf(studentIdObj.toString());
+
+            Map<String, Object> aiGradePayload;
+            Object aiGradeObj = request.get("aiGrade");
+            if (aiGradeObj instanceof Map<?, ?> map) {
+                aiGradePayload = OBJECT_MAPPER.convertValue(map, new TypeReference<Map<String, Object>>() {});
+            } else {
+                aiGradePayload = new HashMap<>(request);
+                aiGradePayload.remove("examId");
+                aiGradePayload.remove("studentId");
+            }
+
+            examService.saveAiGradeResult(examId, studentId, aiGradePayload);
+            return ApiResponse.success("AI判卷结果写入成功", null);
+        } catch (Exception e) {
+            log.error("保存AI判卷结果失败", e);
+            return ApiResponse.error("保存AI判卷结果失败: " + e.getMessage());
+        }
+    }
+
+    @Operation(summary = "清空AI判卷结果", description = "教师重置主观题时，立即清空该考试该学生的ai_grade")
+    @PostMapping("/grade/clear")
+    public ApiResponse<String> clearAIGrade(@RequestBody Map<String, Object> request) {
+        try {
+            if (request == null) {
+                return ApiResponse.error("请求体不能为空");
+            }
+            Object examIdObj = request.get("examId");
+            Object studentIdObj = request.get("studentId");
+            if (examIdObj == null || studentIdObj == null) {
+                return ApiResponse.error("缺少examId或studentId");
+            }
+            Long examId = Long.valueOf(examIdObj.toString());
+            Long studentId = Long.valueOf(studentIdObj.toString());
+            examService.clearAiGradeResult(examId, studentId);
+            return ApiResponse.success("AI判卷结果已清空", null);
+        } catch (Exception e) {
+            log.error("清空AI判卷结果失败", e);
+            return ApiResponse.error("清空AI判卷结果失败: " + e.getMessage());
         }
     }
 }

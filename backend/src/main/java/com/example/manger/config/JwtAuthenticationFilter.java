@@ -3,7 +3,6 @@ package com.example.manger.config;
 import com.example.manger.entity.User;
 import com.example.manger.repository.UserRepository;
 import com.example.manger.util.JwtUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final List<String> WHITE_LIST = Arrays.asList(
             "/api/auth/**",
             "/api/code/**",
+            "/api/ai/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/api-docs/**",

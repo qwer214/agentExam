@@ -111,15 +111,27 @@
         
         <!-- 主观题导航 -->
         <div class="nav-section">
-          <div class="nav-section-header">
+          <div class="nav-section-header subjective-nav-header">
             <h4>主观题（手动判分）</h4>
             <el-button
               type="warning"
               size="small"
               @click="resetSubjectiveQuestions"
-              :disabled="isViewMode"
+              :disabled="isViewMode || subjectiveQuestions.length === 0"
             >
               重置主观题
+            </el-button>
+          </div>
+          <div class="subjective-ai-action">
+            <el-button
+              type="primary"
+              size="small"
+              @click="handleAIGrade"
+              :loading="aiGrading"
+              :disabled="isViewMode || subjectiveQuestions.length === 0"
+            >
+              <el-icon v-if="aiGrading"><Loading /></el-icon>
+              AI判卷
             </el-button>
           </div>
           <div class="question-tabs">
@@ -416,17 +428,6 @@
                 重新判分
               </el-button>
               <el-button
-                v-if="isAIGradableQuestion(currentQuestion.questionType)"
-                type="warning"
-                size="small"
-                @click="handleAIGrade"
-                :loading="aiGrading"
-                :disabled="isViewMode"
-              >
-                <el-icon v-if="aiGrading"><Loading /></el-icon>
-                AI判题
-              </el-button>
-              <el-button
                 type="success"
                 size="small"
                 @click="markAsGraded"
@@ -434,6 +435,21 @@
               >
                 标记已判
               </el-button>
+            </div>
+            <div v-if="currentQuestion.aiGrade" class="ai-grade-panel">
+              <div class="ai-grade-title">AI判卷解析</div>
+              <div class="ai-grade-row" v-if="currentQuestion.aiGrade.score !== undefined">
+                AI建议分：{{ currentQuestion.aiGrade.score }}
+              </div>
+              <div class="ai-grade-row" v-if="currentQuestion.aiGrade.reason">
+                理由：{{ currentQuestion.aiGrade.reason }}
+              </div>
+              <div class="ai-grade-row" v-if="currentQuestion.aiGrade.hitPoints && currentQuestion.aiGrade.hitPoints.length">
+                命中点：{{ currentQuestion.aiGrade.hitPoints.join('；') }}
+              </div>
+              <div class="ai-grade-row" v-if="currentQuestion.aiGrade.lostPoints && currentQuestion.aiGrade.lostPoints.length">
+                缺失点：{{ currentQuestion.aiGrade.lostPoints.join('；') }}
+              </div>
             </div>
           </div>
         </div>
@@ -1226,16 +1242,24 @@ const saveObjectiveGradingResults = async () => {
 }
 
 // 重置所有主观题为未判状态
-const resetSubjectiveQuestions = () => {
+const resetSubjectiveQuestions = async () => {
   if (isViewMode.value) return
   
-  questions.value.forEach((question, index) => {
+  questions.value.forEach((question) => {
     if (isSubjectiveQuestion(question.questionType)) {
       question.givenScore = null
       question.isGraded = false
+      question.aiGrade = null
     }
   })
-  ElMessage.success('主观题已重置为未判状态')
+
+  try {
+    await examApi.clearAIGrade(examId.value, studentId.value)
+    ElMessage.success('主观题与AI判卷结果已重置')
+  } catch (error) {
+    console.error('清空AI判卷结果失败:', error)
+    ElMessage.error('主观题已重置，但清空AI判卷结果失败')
+  }
 }
 
 // 计算客观题分数
@@ -1346,6 +1370,11 @@ const handleAIGrade = async () => {
 
     if (result.code === 200) {
       ElMessage.success('AI判题完成，请查看判分结果')
+      const currentIdx = currentQuestionIndex.value
+      await loadData()
+      if (questions.value.length > 0) {
+        currentQuestionIndex.value = Math.min(currentIdx, questions.value.length - 1)
+      }
     } else {
       ElMessage.error(result.message || 'AI判题失败')
     }
@@ -1634,6 +1663,18 @@ onMounted(() => {
   margin: 0;
   font-size: 14px;
   color: rgba(15, 23, 42, 0.72);
+}
+
+.subjective-nav-header {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 6px;
+}
+
+.subjective-ai-action {
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .question-tabs {
@@ -2028,6 +2069,26 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.ai-grade-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(64, 158, 255, 0.08);
+  border: 1px solid rgba(64, 158, 255, 0.2);
+}
+
+.ai-grade-title {
+  font-weight: 600;
+  color: #409eff;
+  margin-bottom: 6px;
+}
+
+.ai-grade-row {
+  color: #303133;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .score-label {

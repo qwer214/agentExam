@@ -1,6 +1,7 @@
 package com.example.manger.service;
 
 import com.example.manger.dto.ExamUpdateRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.util.CollectionUtils;
 
 import com.example.manger.context.BaseContext;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class ExamService {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     
     @Autowired
     private ExamRepository examRepository;
@@ -653,6 +655,7 @@ public class ExamService {
         // 获取判分结果（新设计：每个学生考试一条记录）
         Optional<GradingResult> gradingResultOpt = gradingResultRepository.findByStudentExamId(studentExam.getId());
         Map<Long, Map<String, Object>> gradingMap = new HashMap<>();
+        Map<Integer, Map<String, Object>> aiGradeByOrder = new HashMap<>();
         
         if (gradingResultOpt.isPresent()) {
             GradingResult gradingResult = gradingResultOpt.get();
@@ -670,6 +673,7 @@ public class ExamService {
                     // 忽略非数字键
                 }
             }
+            aiGradeByOrder = parseAiGradeByOrder(gradingResult.getAiGrade());
         }
         
         // 补充正确答案信息（从数据库读取）
@@ -697,6 +701,21 @@ public class ExamService {
             
             // 学生答案使用题目索引作为键
             question.put("studentAnswers", studentAnswers.get(String.valueOf(i)));
+            Object questionOrderObj = question.get("questionOrder");
+            Integer questionOrder = null;
+            if (questionOrderObj instanceof Number) {
+                questionOrder = ((Number) questionOrderObj).intValue();
+            } else if (questionOrderObj != null) {
+                try {
+                    questionOrder = Integer.valueOf(questionOrderObj.toString());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            if (questionOrder == null) {
+                // 兜底：按当前试卷顺序生成题号，确保能与ai_grade.questionOrder对齐
+                questionOrder = i + 1;
+                question.put("questionOrder", questionOrder);
+            }
             
             // 从判分结果中获取已保存的分数（只有当 questionId 不为 null 时才查询）
             Map<String, Object> questionGrading = null;
@@ -721,9 +740,21 @@ public class ExamService {
                 } else {
                     question.put("isGraded", false);
                 }
+                String questionType = question.get("questionType") != null ? question.get("questionType").toString() : "";
+                if ("FILL_BLANK".equals(questionType) || "SUBJECTIVE".equals(questionType)) {
+                    question.put("aiGrade", aiGradeByOrder.get(questionOrder));
+                } else {
+                    question.put("aiGrade", null);
+                }
             } else {
                 question.put("givenScore", null);
                 question.put("isGraded", false);
+                String questionType = question.get("questionType") != null ? question.get("questionType").toString() : "";
+                if ("FILL_BLANK".equals(questionType) || "SUBJECTIVE".equals(questionType)) {
+                    question.put("aiGrade", aiGradeByOrder.get(questionOrder));
+                } else {
+                    question.put("aiGrade", null);
+                }
             }
         }
         
@@ -739,6 +770,210 @@ public class ExamService {
             })
             .sum());
         
+        return result;
+    }
+
+    @Transactional
+    public void saveAiGradeResult(Long examId, Long studentId, Map<String, Object> aiGradePayload) {
+        StudentExam studentExam = studentExamRepository.findByExamIdAndStudentIdAndIsActiveTrue(examId, studentId)
+                .orElseThrow(() -> new RuntimeException("学生考试记录不存在"));
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("考试不存在"));
+        User student = userRepository.findById(studentId)
+                .orElseThrow(() -> new RuntimeException("学生不存在"));
+
+        Optional<GradingResult> existing = gradingResultRepository.findByStudentExamId(studentExam.getId());
+        GradingResult gradingResult = existing.orElseGet(GradingResult::new);
+        if (gradingResult.getId() == null) {
+            gradingResult.setExamId(examId);
+            gradingResult.setStudentId(studentId);
+            gradingResult.setStudentExamId(studentExam.getId());
+            gradingResult.setExamName(exam.getExamName());
+            gradingResult.setStudentName(student.getUsername());
+            gradingResult.setExamStartTime(exam.getStartTime());
+            gradingResult.setGradingData(new HashMap<>());
+            gradingResult.setCreatedAt(LocalDateTime.now());
+        }
+
+        gradingResult.setAiGrade(aiGradePayload);
+        Map<String, Object> gradingData = gradingResult.getGradingData() != null
+                ? gradingResult.getGradingData()
+                : new HashMap<>();
+
+        StudentAnswer studentAnswer = studentAnswerRepository.findByStudentExamId(studentExam.getId())
+                .orElseThrow(() -> new RuntimeException("学生答题记录不存在"));
+        Map<String, Object> paperContent = studentAnswer.getPaperContent();
+        List<Map<String, Object>> paperQuestions = new ArrayList<>();
+        if (paperContent != null && paperContent.get("questions") instanceof List<?> questions) {
+            for (Object questionObj : questions) {
+                if (questionObj instanceof Map<?, ?> questionMap) {
+                    Map<String, Object> normalized = new HashMap<>();
+                    Object questionIdObj = questionMap.get("questionId") != null ? questionMap.get("questionId") : questionMap.get("id");
+                    if (questionIdObj == null) {
+                        continue;
+                    }
+                    normalized.put("questionId", questionIdObj);
+                    Object orderObj = questionMap.get("questionOrder");
+                    normalized.put("questionOrder", orderObj instanceof Number ? ((Number) orderObj).intValue() : null);
+                    paperQuestions.add(normalized);
+                }
+            }
+        }
+        if (paperQuestions.isEmpty()) {
+            throw new RuntimeException("学生试卷题目不存在，无法按题号写入AI评分");
+        }
+        List<Long> questionIds = paperQuestions.stream()
+                .map(q -> ((Number) q.get("questionId")).longValue())
+                .collect(Collectors.toList());
+        List<Question> questionList = questionRepository.findByIdIn(questionIds);
+        Map<Long, Question> questionMap = questionList.stream().collect(Collectors.toMap(Question::getId, q -> q));
+
+        Map<Integer, Map<String, Object>> aiByOrder = parseAiGradeByOrder(aiGradePayload);
+        for (Map<String, Object> pq : paperQuestions) {
+            Long qid = ((Number) pq.get("questionId")).longValue();
+            Object orderObj = pq.get("questionOrder");
+            Integer order = null;
+            if (orderObj instanceof Number) {
+                order = ((Number) orderObj).intValue();
+            }
+            Question q = questionMap.get(qid);
+            if (q == null) continue;
+            if (q.getType() != Question.QuestionType.FILL_BLANK && q.getType() != Question.QuestionType.SUBJECTIVE) {
+                continue;
+            }
+            if (order == null) {
+                continue;
+            }
+            Map<String, Object> aiItem = aiByOrder.get(order);
+            if (aiItem == null) continue;
+
+            Map<String, Object> qGrading = (Map<String, Object>) gradingData.getOrDefault(String.valueOf(qid), new HashMap<>());
+            Object scoreObj = aiItem.get("score");
+            Double score = 0.0;
+            if (scoreObj instanceof Number) {
+                score = ((Number) scoreObj).doubleValue();
+            } else if (scoreObj != null) {
+                try {
+                    score = Double.valueOf(scoreObj.toString());
+                } catch (Exception ignored) {
+                }
+            }
+            qGrading.put("givenScore", score);
+            qGrading.put("isGraded", true);
+            qGrading.put("aiReason", aiItem.get("reason"));
+            qGrading.put("aiRaw", aiItem);
+            gradingData.put(String.valueOf(qid), qGrading);
+        }
+
+        double total = 0.0;
+        for (Map<String, Object> pq : paperQuestions) {
+            Long qid = ((Number) pq.get("questionId")).longValue();
+            Map<String, Object> qGrading = (Map<String, Object>) gradingData.get(String.valueOf(qid));
+            if (qGrading != null && qGrading.get("givenScore") != null) {
+                total += Double.parseDouble(qGrading.get("givenScore").toString());
+            }
+        }
+
+        gradingResult.setGradingData(gradingData);
+        gradingResult.setTotalScore(BigDecimal.valueOf(total));
+        gradingResult.setUpdatedAt(LocalDateTime.now());
+        gradingResultRepository.save(gradingResult);
+
+        studentExam.setTotalScore(BigDecimal.valueOf(total));
+        studentExamRepository.save(studentExam);
+    }
+
+    @Transactional
+    public void clearAiGradeResult(Long examId, Long studentId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new RuntimeException("考试不存在"));
+        StudentExam studentExam = studentExamRepository.findByExamIdAndStudentIdAndIsActiveTrue(examId, studentId)
+                .orElseThrow(() -> new RuntimeException("学生考试记录不存在"));
+        GradingResult gradingResult = gradingResultRepository.findByStudentExamId(studentExam.getId())
+                .orElseThrow(() -> new RuntimeException("判卷记录不存在"));
+
+        Map<String, Object> gradingData = gradingResult.getGradingData() != null
+                ? gradingResult.getGradingData()
+                : new HashMap<>();
+        Paper paper = paperRepository.findById(exam.getPaperId())
+                .orElseThrow(() -> new RuntimeException("试卷不存在"));
+        List<Map<String, Object>> paperQuestions = paper.getQuestions() != null ? paper.getQuestions() : new ArrayList<>();
+        List<Long> questionIds = paperQuestions.stream()
+                .map(q -> ((Number) q.get("questionId")).longValue())
+                .collect(Collectors.toList());
+        List<Question> questionList = questionRepository.findByIdIn(questionIds);
+        Map<Long, Question> questionMap = questionList.stream().collect(Collectors.toMap(Question::getId, q -> q));
+
+        for (Map<String, Object> pq : paperQuestions) {
+            Long qid = ((Number) pq.get("questionId")).longValue();
+            Question q = questionMap.get(qid);
+            if (q == null || (q.getType() != Question.QuestionType.SUBJECTIVE && q.getType() != Question.QuestionType.FILL_BLANK)) {
+                continue;
+            }
+            Map<String, Object> qGrading = (Map<String, Object>) gradingData.get(String.valueOf(qid));
+            if (qGrading == null) {
+                continue;
+            }
+            qGrading.put("givenScore", null);
+            qGrading.put("isGraded", false);
+            qGrading.remove("aiReason");
+            qGrading.remove("aiRaw");
+            gradingData.put(String.valueOf(qid), qGrading);
+        }
+
+        double total = 0.0;
+        for (Map<String, Object> pq : paperQuestions) {
+            Long qid = ((Number) pq.get("questionId")).longValue();
+            Map<String, Object> qGrading = (Map<String, Object>) gradingData.get(String.valueOf(qid));
+            if (qGrading != null && qGrading.get("givenScore") != null) {
+                total += Double.parseDouble(qGrading.get("givenScore").toString());
+            }
+        }
+
+        gradingResult.setGradingData(gradingData);
+        gradingResult.setAiGrade(null);
+        gradingResult.setTotalScore(BigDecimal.valueOf(total));
+        gradingResult.setUpdatedAt(LocalDateTime.now());
+        gradingResultRepository.save(gradingResult);
+
+        studentExam.setTotalScore(BigDecimal.valueOf(total));
+        studentExamRepository.save(studentExam);
+    }
+
+    private Map<Integer, Map<String, Object>> parseAiGradeByOrder(Map<String, Object> aiGradePayload) {
+        Map<Integer, Map<String, Object>> result = new HashMap<>();
+        if (aiGradePayload == null || aiGradePayload.isEmpty()) return result;
+
+        List<String> keys = Arrays.asList("fillblank", "fillBlank", "text", "subjective");
+        for (String key : keys) {
+            Object arrObj = aiGradePayload.get(key);
+            if (!(arrObj instanceof List<?> arr)) continue;
+            for (Object item : arr) {
+                Map<String, Object> parsed = null;
+                if (item instanceof Map<?, ?> mapItem) {
+                    parsed = (Map<String, Object>) mapItem;
+                } else if (item instanceof String str && !str.trim().isEmpty()) {
+                    try {
+                        parsed = OBJECT_MAPPER.readValue(str, Map.class);
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (parsed == null) continue;
+                Object orderObj = parsed.get("questionOrder");
+                Integer order = null;
+                if (orderObj instanceof Number) {
+                    order = ((Number) orderObj).intValue();
+                } else if (orderObj != null) {
+                    try {
+                        order = Integer.valueOf(orderObj.toString());
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (order != null) {
+                    result.put(order, parsed);
+                }
+            }
+        }
         return result;
     }
     
