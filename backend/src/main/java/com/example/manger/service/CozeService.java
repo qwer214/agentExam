@@ -45,7 +45,7 @@ public class CozeService {
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
 
         try {
-            log.info("发送工作流判题请求到: {}, workflowId={}, examId={}, studentId={}",
+            log.info("发送判题请求到: {}, workflowId={}, examId={}, studentId={}",
                     url, cozeConfig.getWorkflowId(), examId, studentId);
 
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(

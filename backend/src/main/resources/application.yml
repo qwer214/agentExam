@@ -113,9 +113,9 @@ springdoc:
 r2:
   # 是否启用R2存储，默认false
   enabled: true
-  # R2 Access Key（建议通过环境变量 R2_ACCESS_KEY 设置）
+  # 环境变量 R2_ACCESS_KEY
   access-key: ${R2_ACCESS_KEY:}
-  # R2 Secret Key（建议通过环境变量 R2_SECRET_KEY 设置）
+  # 环境变量 R2_SECRET_KEY
   secret-key: ${R2_SECRET_KEY:}
   # R2 端点，格式: https://<account-id>.r2.cloudflarestorage.com
   endpoint: https://23beaa760f47a459b0c34d2e814c434e.r2.cloudflarestorage.com

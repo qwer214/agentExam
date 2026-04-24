@@ -154,9 +154,39 @@ public class UserManagementService {
      */
     @Transactional
     public void deleteUser(Long userId) {
+        deleteUser(userId, false);
+    }
+
+    /**
+     * 删除用户（可选先清理关联）
+     */
+    @Transactional
+    public void deleteUser(Long userId, boolean cleanupAssociations) {
         if (!userRepository.existsById(userId)) {
             throw new RuntimeException("用户不存在");
         }
+
+        if (!cleanupAssociations && studentClassRepository.countByStudentIdAndIsActiveTrue(userId) > 0) {
+            throw new RuntimeException("该学生与班级存在关联，请先删除关联后再删除");
+        }
+
+        if (cleanupAssociations) {
+            List<StudentClass> associations = studentClassRepository.findByStudentIdAndIsActiveTrue(userId);
+            studentClassRepository.deleteByStudentId(userId);
+            for (StudentClass association : associations) {
+                classRepository.findById(association.getClassId()).ifPresent(classEntity -> {
+                    long activeCount = studentClassRepository.countByClassIdAndIsActiveTrue(classEntity.getId());
+                    classEntity.setCurrentStudents((int) activeCount);
+                    classRepository.save(classEntity);
+                });
+            }
+            userRepository.findById(userId).ifPresent(user -> {
+                user.setClassId(null);
+                user.setUpdateTime(LocalDateTime.now());
+                userRepository.save(user);
+            });
+        }
+
         userRepository.deleteById(userId);
     }
     

@@ -1347,15 +1347,6 @@ const handleAIGrade = async () => {
     const examId = route.params.examId
     const studentId = route.params.studentId
 
-    console.log('AI判题请求:', {
-      url: `/api/ai/grade?examId=${examId}&studentId=${studentId}`,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      }
-    })
-
     const response = await fetch(`/api/ai/grade?examId=${examId}&studentId=${studentId}`, {
       method: 'POST',
       headers: {
@@ -1365,8 +1356,6 @@ const handleAIGrade = async () => {
     })
 
     const result = await response.json()
-
-    console.log('AI判题响应:', result)
 
     if (result.code === 200) {
       ElMessage.success('AI判题完成，请查看判分结果')

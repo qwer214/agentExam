@@ -427,7 +427,25 @@ const deleteUser = async (user) => {
     loadUsers()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('删除失败: ' + (error.response?.data?.message || error.message))
+      const message = error.response?.data?.message || error.message || ''
+      if (message.includes('与班级存在关联')) {
+        try {
+          await ElMessageBox.confirm(
+              '该学生与班级存在关联。是否先清理班级关联再删除该用户？',
+              '存在关联数据',
+              { confirmButtonText: '确认清理并删除', cancelButtonText: '取消', type: 'warning' }
+          )
+          await deleteUserAPI(user.id, true)
+          ElMessage.success('已清理关联并删除用户')
+          loadUsers()
+        } catch (confirmError) {
+          if (confirmError !== 'cancel') {
+            ElMessage.error('删除失败: ' + (confirmError.response?.data?.message || confirmError.message))
+          }
+        }
+      } else {
+        ElMessage.error('删除失败: ' + message)
+      }
     }
   }
 }

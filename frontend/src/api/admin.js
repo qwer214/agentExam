@@ -49,10 +49,11 @@ export function updateUser(id, data) {
 }
 
 // 删除用户
-export function deleteUser(id) {
+export function deleteUser(id, cleanupAssociations = false) {
   return request({
     url: `/api/admin/users/${id}`,
-    method: 'delete'
+    method: 'delete',
+    params: { cleanupAssociations }
   })
 }
 

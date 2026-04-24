@@ -86,9 +86,10 @@ public class UserManagementController {
      */
     @DeleteMapping("/{userId}")
     @PreAuthorize("hasRole('SUPER_ADMIN') or hasRole('TEACHER')")
-    public ApiResponse<Void> deleteUser(@PathVariable Long userId) {
+    public ApiResponse<Void> deleteUser(@PathVariable Long userId,
+                                        @RequestParam(defaultValue = "false") Boolean cleanupAssociations) {
         try {
-            userManagementService.deleteUser(userId);
+            userManagementService.deleteUser(userId, Boolean.TRUE.equals(cleanupAssociations));
             return ApiResponse.success("用户删除成功", null);
         } catch (Exception e) {
             return ApiResponse.error(e.getMessage());

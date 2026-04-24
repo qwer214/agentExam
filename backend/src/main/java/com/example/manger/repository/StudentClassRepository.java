@@ -45,6 +45,11 @@ public interface StudentClassRepository extends JpaRepository<StudentClass, Long
      * 根据班级ID和学生ID删除关联
      */
     void deleteByClassIdAndStudentId(Long classId, Long studentId);
+
+    /**
+     * 根据学生ID删除所有关联（物理删除）
+     */
+    void deleteByStudentId(Long studentId);
     
     /**
      * 统计班级学生数量
