@@ -352,12 +352,27 @@ public class StudentExamService {
     private void saveStudentAnswers(Long studentExamId, Map<String, Object> requestData, Map<String, Object> paperContent, HttpServletRequest request) {
         @SuppressWarnings("unchecked")
         Map<String, Object> answers = (Map<String, Object>) requestData.get("answers");
+        // 将前端 0 开始的索引统一转换为 1 开始（与 questionOrder 对齐）
+        Map<String, Object> normalizedAnswers = new HashMap<>();
+        if (answers != null && !answers.isEmpty()) {
+            for (Map.Entry<String, Object> entry : answers.entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                try {
+                    int idx = Integer.parseInt(key);
+                    normalizedAnswers.put(String.valueOf(idx + 1), value);
+                } catch (NumberFormatException ex) {
+                    // 非纯数字键（例如将来按 questionId 存储）原样保留
+                    normalizedAnswers.put(key, value);
+                }
+            }
+        }
         
         // 从请求中获取IP地址
         String ipAddress = getClientIpAddress(request);
         
         // 确保至少有一个不为空
-        if ((answers == null || answers.isEmpty()) && paperContent == null) {
+        if ((normalizedAnswers.isEmpty()) && paperContent == null) {
             System.out.println("Both answers and paperContent are empty, skipping save");
             return;
         }
@@ -368,7 +383,7 @@ public class StudentExamService {
         // 创建新的答案记录（整张试卷）
         StudentAnswer studentAnswer = new StudentAnswer();
         studentAnswer.setStudentExamId(studentExamId);
-        studentAnswer.setAnswerContent(answers);  // 存储学生答案
+        studentAnswer.setAnswerContent(normalizedAnswers);  // 存储学生答案（索引已从0开始改为1开始）
         studentAnswer.setPaperContent(paperContent);  // 存储试卷内容（包含题目和选项顺序）
         studentAnswer.setIpAddress(ipAddress);  // 存储IP地址
         studentAnswer.setIsGraded(false);

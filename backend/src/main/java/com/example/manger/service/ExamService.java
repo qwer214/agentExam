@@ -678,6 +678,7 @@ public class ExamService {
         
         // 补充正确答案信息（从数据库读取）
         enrichQuestionsWithCorrectAnswers(questions);
+        boolean legacyZeroBasedIndex = isLegacyZeroBasedAnswerMap(studentAnswers);
         
         // 将学生答案和判分数据添加到题目中
         for (int i = 0; i < questions.size(); i++) {
@@ -700,7 +701,7 @@ public class ExamService {
             }
             
             // 学生答案使用题目索引作为键
-            question.put("studentAnswers", studentAnswers.get(String.valueOf(i)));
+            Object studentAnswerVal;
             Object questionOrderObj = question.get("questionOrder");
             Integer questionOrder = null;
             if (questionOrderObj instanceof Number) {
@@ -716,6 +717,8 @@ public class ExamService {
                 questionOrder = i + 1;
                 question.put("questionOrder", questionOrder);
             }
+            studentAnswerVal = resolveStudentAnswerValue(studentAnswers, i, questionOrder, questionId, legacyZeroBasedIndex);
+            question.put("studentAnswers", studentAnswerVal);
             
             // 从判分结果中获取已保存的分数（只有当 questionId 不为 null 时才查询）
             Map<String, Object> questionGrading = null;
@@ -812,9 +815,28 @@ public class ExamService {
                     if (questionIdObj == null) {
                         continue;
                     }
-                    normalized.put("questionId", questionIdObj);
+                    Long qid;
+                    if (questionIdObj instanceof Number n) {
+                        qid = n.longValue();
+                    } else {
+                        try {
+                            qid = Long.valueOf(questionIdObj.toString());
+                        } catch (Exception ex) {
+                            continue;
+                        }
+                    }
+                    normalized.put("questionId", qid);
                     Object orderObj = questionMap.get("questionOrder");
-                    normalized.put("questionOrder", orderObj instanceof Number ? ((Number) orderObj).intValue() : null);
+                    Integer qOrder = null;
+                    if (orderObj instanceof Number n) {
+                        qOrder = n.intValue();
+                    } else if (orderObj != null) {
+                        try {
+                            qOrder = Integer.valueOf(orderObj.toString());
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    normalized.put("questionOrder", qOrder);
                     paperQuestions.add(normalized);
                 }
             }
@@ -823,19 +845,15 @@ public class ExamService {
             throw new RuntimeException("学生试卷题目不存在，无法按题号写入AI评分");
         }
         List<Long> questionIds = paperQuestions.stream()
-                .map(q -> ((Number) q.get("questionId")).longValue())
+                .map(q -> (Long) q.get("questionId"))
                 .collect(Collectors.toList());
         List<Question> questionList = questionRepository.findByIdIn(questionIds);
         Map<Long, Question> questionMap = questionList.stream().collect(Collectors.toMap(Question::getId, q -> q));
 
         Map<Integer, Map<String, Object>> aiByOrder = parseAiGradeByOrder(aiGradePayload);
         for (Map<String, Object> pq : paperQuestions) {
-            Long qid = ((Number) pq.get("questionId")).longValue();
-            Object orderObj = pq.get("questionOrder");
-            Integer order = null;
-            if (orderObj instanceof Number) {
-                order = ((Number) orderObj).intValue();
-            }
+            Long qid = (Long) pq.get("questionId");
+            Integer order = (Integer) pq.get("questionOrder");
             Question q = questionMap.get(qid);
             if (q == null) continue;
             if (q.getType() != Question.QuestionType.FILL_BLANK && q.getType() != Question.QuestionType.SUBJECTIVE) {
@@ -867,7 +885,7 @@ public class ExamService {
 
         double total = 0.0;
         for (Map<String, Object> pq : paperQuestions) {
-            Long qid = ((Number) pq.get("questionId")).longValue();
+            Long qid = (Long) pq.get("questionId");
             Map<String, Object> qGrading = (Map<String, Object>) gradingData.get(String.valueOf(qid));
             if (qGrading != null && qGrading.get("givenScore") != null) {
                 total += Double.parseDouble(qGrading.get("givenScore").toString());
@@ -1155,6 +1173,7 @@ public class ExamService {
                 studentAnswers = answerContent;
             }
         }
+        boolean legacyZeroBasedIndex = isLegacyZeroBasedAnswerMap(studentAnswers);
         
         // 构建题目数据（原始顺序）
         List<Map<String, Object>> questionList = new ArrayList<>();
@@ -1193,7 +1212,21 @@ public class ExamService {
             }
             
             questionData.put("options", optionList);
-            questionData.put("studentAnswers", studentAnswers.get(String.valueOf(i)));
+            Object questionOrderObj = paperQuestion.get("questionOrder");
+            Integer questionOrder = null;
+            if (questionOrderObj instanceof Number) {
+                questionOrder = ((Number) questionOrderObj).intValue();
+            } else if (questionOrderObj != null) {
+                try {
+                    questionOrder = Integer.valueOf(questionOrderObj.toString());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            if (questionOrder == null) {
+                questionOrder = i + 1;
+            }
+            questionData.put("studentAnswers",
+                    resolveStudentAnswerValue(studentAnswers, i, questionOrder, question.getId(), legacyZeroBasedIndex));
             
             questionList.add(questionData);
         }
@@ -1208,6 +1241,42 @@ public class ExamService {
                 .sum());
         
         return result;
+    }
+
+    private boolean isLegacyZeroBasedAnswerMap(Map<String, Object> studentAnswers) {
+        return studentAnswers != null && studentAnswers.containsKey("0");
+    }
+
+    private Object resolveStudentAnswerValue(Map<String, Object> studentAnswers,
+                                             int indexZeroBased,
+                                             Integer questionOrder,
+                                             Long questionId,
+                                             boolean legacyZeroBasedIndex) {
+        if (studentAnswers == null || studentAnswers.isEmpty()) {
+            return null;
+        }
+
+        // 老数据：0号键代表第1题；新数据：1号键代表第1题（按questionOrder）
+        if (legacyZeroBasedIndex) {
+            Object val = studentAnswers.get(String.valueOf(indexZeroBased));
+            if (val != null) return val;
+            if (questionOrder != null) {
+                val = studentAnswers.get(String.valueOf(questionOrder));
+                if (val != null) return val;
+            }
+        } else {
+            if (questionOrder != null) {
+                Object val = studentAnswers.get(String.valueOf(questionOrder));
+                if (val != null) return val;
+            }
+            Object val = studentAnswers.get(String.valueOf(indexZeroBased));
+            if (val != null) return val;
+        }
+
+        if (questionId != null) {
+            return studentAnswers.get(String.valueOf(questionId));
+        }
+        return null;
     }
     
     /**
@@ -1484,7 +1553,7 @@ public class ExamService {
      */
     private StudentAnswer createEmptyStudentAnswer(StudentExam studentExam, Paper paper, Exam exam) {
         Long studentId = studentExam.getStudentId();
-        Long studentExamId = studentExam.getStudentId();
+        Long studentExamId = studentExam.getId();
         Long examId = studentExam.getExamId();
 
         // 1. 构建试卷题目（完全复用getStudentExamPaper的逻辑，包括乱序）
@@ -1595,7 +1664,7 @@ public class ExamService {
 
         // 3. 创建StudentAnswer对象
         StudentAnswer studentAnswer = new StudentAnswer();
-        studentAnswer.setStudentExamId(examId);
+        studentAnswer.setStudentExamId(studentExamId);
         studentAnswer.setPaperContent(paperContent);
         studentAnswer.setAnswerContent(new HashMap<>()); // 空的答题内容（未答题）
         studentAnswer.setIpAddress("AUTO_SUBMIT"); // 标记为自动提交

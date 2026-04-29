@@ -88,7 +88,7 @@
             <div style="margin-bottom: 8px; font-weight: 500; color: #409eff;">你的答案：</div>
             <!-- 先判断是否为数组，否则用空数组兜底 -->
             <el-input
-              :value="Array.isArray(question.studentAnswers) ? question.studentAnswers.join('；') : '未作答'"
+              :value="Array.isArray(question.studentAnswers) ? question.studentAnswers.join('；') : (question.studentAnswers || '未作答')"
               type="textarea"
               :rows="3"
               readonly
@@ -511,15 +511,10 @@ const loadExamData = async () => {
     
     // 设置题目数据
     questions.value = paperData.questions.map((q, idx) => {
-      // 关键修复：处理字符串类型的 studentAnswers（填空题/主观题）
-      let studentAnswers;
-      if (Array.isArray(q.studentAnswers)) {
-        studentAnswers = q.studentAnswers; // 数组类型直接使用
-      } else if (typeof q.studentAnswers === 'string' && q.studentAnswers.trim() !== '') {
-        studentAnswers = [q.studentAnswers.trim()]; // 字符串转数组（单个元素）
-      } else {
-        studentAnswers = []; // 其他情况（undefined/null/空字符串）设为空数组
-      }
+      const rawStudentAnswers = q.studentAnswers
+      const studentAnswersArr = Array.isArray(rawStudentAnswers)
+        ? rawStudentAnswers
+        : (rawStudentAnswers ? [rawStudentAnswers] : [])
       
       // 保存题目得分（补充：接口返回的是 givenScore，不是 score）
       if (q.givenScore !== undefined) {
@@ -530,34 +525,52 @@ const loadExamData = async () => {
       if (q.questionType === 'PROGRAMMING') {
         const defaultLanguage = q.programmingLanguage || 'JAVA'
         selectedLanguages.value[idx] = defaultLanguage
-        
-        if (studentAnswers.length > 0) {
-          const answerStr = studentAnswers[0] // 数组第一个元素是答案
-          if (answerStr.includes(':')) {
-            const [lang, code] = answerStr.split(':', 2)
-            selectedLanguages.value[idx] = lang
-            programmingAnswers.value[idx] = code
-          } else {
-            programmingAnswers.value[idx] = answerStr
-          }
+
+        // 和教师端一致：仅当答案是 "JAVA:code" / "PYTHON:code" 这种前缀格式时才拆分
+        const programmingRaw = studentAnswersArr.length > 0 ? studentAnswersArr[0] : ''
+        const answerStr = (programmingRaw || '').toString().trim()
+        const match = answerStr.match(/^([A-Za-z_+.-]+)\s*:\s*([\s\S]*)$/)
+
+        const langCandidate = match ? (match[1] || '').toString().trim().toUpperCase() : ''
+        const knownLangs = {
+          JAVA: 'JAVA',
+          PYTHON: 'PYTHON',
+          CPP: 'CPP',
+          C: 'C',
+          JAVASCRIPT: 'JAVASCRIPT',
+          'C++': 'CPP',
+          JS: 'JAVASCRIPT',
+          'C#': 'C#'
+        }
+
+        const parsedLang = knownLangs[langCandidate]
+        if (parsedLang) {
+          selectedLanguages.value[idx] = parsedLang
+          programmingAnswers.value[idx] = (match[2] || '').toString()
+        } else {
+          programmingAnswers.value[idx] = answerStr
         }
       }
       
       // 保存学生答案（修改：使用格式化后的 studentAnswers）
       switch (q.questionType) {
         case 'FILL_BLANK':
-          // 填空题答案：数组转字符串（多个空用分号分隔）
-          fillBlankAnswers.value[idx] = studentAnswers.join('；') || ''
+          // 填空题：支持字符串或数组，显示/判定只用第一个值
+          fillBlankAnswers.value[idx] = Array.isArray(rawStudentAnswers)
+            ? (rawStudentAnswers[0] || '')
+            : (rawStudentAnswers || '')
           break
         case 'SUBJECTIVE':
-          // 主观题答案：数组第一个元素（通常主观题答案是单个字符串）
-          essayAnswers.value[idx] = studentAnswers[0] || ''
+          // 主观题：支持字符串或数组，显示/判定只用第一个值
+          essayAnswers.value[idx] = Array.isArray(rawStudentAnswers)
+            ? (rawStudentAnswers[0] || '')
+            : (rawStudentAnswers || '')
           break
         case 'SINGLE_CHOICE':
         case 'MULTIPLE_CHOICE':
         case 'TRUE_FALSE':
           // 选择题答案：直接保存数组（支持多选）
-          selectedAnswers.value[idx] = studentAnswers
+          selectedAnswers.value[idx] = studentAnswersArr
           break
       }
       
@@ -576,7 +589,7 @@ const loadExamData = async () => {
         programmingLanguage: q.programmingLanguage || 'JAVA',
         testCases: q.testCases || [],
         testCaseResults: q.testCaseResults || {},
-        studentAnswers: studentAnswers, // 返回格式化后的数组（数组/字符串都转为数组）
+        studentAnswers: rawStudentAnswers, // 保持原始类型（教师端也按字符串/数组兼容）
         givenScore: q.givenScore // 保存得分（接口返回的是 givenScore）
       }
     })
@@ -669,13 +682,16 @@ onBeforeUnmount(() => {
 // 获取选择题学生答案的文本描述（如：A. 选项1；B. 选项2）
 const getChoiceStudentAnswerText = (questionIndex) => {
   const question = questions.value[questionIndex]
-  // 先判断 question 和 studentAnswers 是否为数组
-  if (!question || !Array.isArray(question.studentAnswers) || question.studentAnswers.length === 0) {
-    return ''
-  }
-  
+  if (!question || question.studentAnswers == null) return ''
+
+  const answerArr = Array.isArray(question.studentAnswers)
+    ? question.studentAnswers
+    : [question.studentAnswers].filter(Boolean)
+
+  if (answerArr.length === 0) return ''
+
   // 遍历学生答案，匹配对应的选项文本
-  const studentAnswerTexts = question.studentAnswers.map(answerKey => {
+  const studentAnswerTexts = answerArr.map(answerKey => {
     const option = question.options.find(opt => opt.optionKey === answerKey || opt.optionContent === answerKey)
     return option ? `${String.fromCharCode(65 + question.options.findIndex(opt => opt.optionKey === option.optionKey))}. ${option.optionContent}` : answerKey
   })
