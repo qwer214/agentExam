@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tunnel Bridge</title>
+</head>
+<body>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var encodedUrl = params.get('tunnel_url');
+
+      if (!encodedUrl) {
+        document.body.textContent = '缺少 tunnel_url 参数';
+        return;
+      }
+
+      var tunnelUrl = decodeURIComponent(encodedUrl);
+      localStorage.setItem('coze_tunnel_url', tunnelUrl);
+
+      document.body.textContent = '隧道地址写入 localStorage 成功，可关闭此窗口。';
+      setTimeout(function () {
+        window.close();
+      }, 1200);
+    })();
+  </script>
+</body>
+</html>
