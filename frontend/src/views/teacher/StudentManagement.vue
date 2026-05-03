@@ -237,11 +237,11 @@ const loadStudentList = async () => {
   }
 }
 
-// 加载班级选项
+// 加载班级选项（教师端需列出全部班级用于筛选/分配；/api/classes/page 仅返回「当前用户为班主任」的班级，常为空）
 const loadClassOptions = async () => {
   try {
-    const response = await classApi.getClassesWithPagination(1, 1000)
-    classOptions.value = response.data.content || []
+    const response = await classApi.getAllClasses()
+    classOptions.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Load class options error:', error)
     ElMessage.error('获取班级列表失败')
