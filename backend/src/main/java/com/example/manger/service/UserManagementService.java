@@ -187,6 +187,10 @@ public class UserManagementService {
             });
         }
 
+        // 必须先删除学生考试记录，否则 MySQL 会因 student_exams.student_id -> users(id) RESTRICT 拒绝删除用户；
+        // grading_results / student_answers 相对 student_exams 一般为 ON DELETE CASCADE，会一并清理。
+        studentExamRepository.deleteByStudentId(userId);
+
         userRepository.deleteById(userId);
     }
     
@@ -204,7 +208,11 @@ public class UserManagementService {
         if (users.size() != userIds.size()) {
             throw new RuntimeException("部分用户不存在");
         }
-        
+
+        for (Long userId : userIds) {
+            studentExamRepository.deleteByStudentId(userId);
+        }
+
         userRepository.deleteAllById(userIds);
     }
     

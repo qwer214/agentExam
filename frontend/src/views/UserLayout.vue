@@ -19,7 +19,7 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="profile">个人资料</el-dropdown-item>
+                <el-dropdown-item command="profile">个人设置</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -61,7 +61,7 @@ const getUserInfo = () => {
 // 处理下拉菜单命令
 const handleCommand = async (command) => {
   if (command === 'profile') {
-    router.push('/user/profile')
+    router.push('/user/settings')
   } else if (command === 'logout') {
     await handleLogout()
   }

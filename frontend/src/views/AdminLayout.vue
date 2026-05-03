@@ -47,6 +47,10 @@
             <el-icon><Monitor /></el-icon>
             <span>考试 IP 访问</span>
           </el-menu-item>
+          <el-menu-item index="/admin/settings" :route="{ path: '/admin/settings' }">
+            <el-icon><Setting /></el-icon>
+            <span>个人设置</span>
+          </el-menu-item>
         </el-menu>
       </el-aside>
       
@@ -69,7 +73,8 @@
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+                  <el-dropdown-item @click="goPersonalSettings">个人设置</el-dropdown-item>
+                  <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -89,7 +94,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { House, User, UserFilled, Lock, Menu, Monitor, ArrowDown } from '@element-plus/icons-vue'
+import { House, User, UserFilled, Lock, Menu, Monitor, ArrowDown, Setting } from '@element-plus/icons-vue'
 import { getUserInfo } from '@/api/user'
 
 const router = useRouter()
@@ -110,8 +115,13 @@ const getCurrentPageTitle = () => {
     // '/admin/permissions': '权限管理',
     // '/admin/menus': '菜单管理',
     '/admin/ip-access': '考试 IP 访问',
+    '/admin/settings': '个人设置',
   }
   return routeMap[route.path] || '未知页面'
+}
+
+const goPersonalSettings = () => {
+  router.push('/admin/settings')
 }
 
 // 退出登录

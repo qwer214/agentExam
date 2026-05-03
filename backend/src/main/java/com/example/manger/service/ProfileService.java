@@ -44,26 +44,9 @@ public class ProfileService {
                 throw new BusinessException(1008, "用户名已被使用");
             }
         }
-        
-        // 检查邮箱是否已被其他用户使用
-        if (!user.getEmail().equals(request.getEmail())) {
-            if (userRepository.existsByEmailAndIdNot(request.getEmail(), userId)) {
-                throw new BusinessException(1009, "邮箱已被使用");
-            }
-        }
-        
-        // 检查手机号是否已被其他用户使用
-        if (request.getPhone() != null && !request.getPhone().isEmpty()) {
-            if (!request.getPhone().equals(user.getPhone()) && 
-                userRepository.existsByPhoneAndIdNot(request.getPhone(), userId)) {
-                throw new BusinessException(1010, "手机号已被使用");
-            }
-        }
-        
-        // 更新用户信息
+
+        // 仅更新登录用户名（真实姓名、邮箱、手机等不在此接口修改）
         user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPhone(request.getPhone());
         
         User savedUser = userRepository.save(user);
         return convertToUserResponse(savedUser);
@@ -99,6 +82,7 @@ public class ProfileService {
     private UserResponse convertToUserResponse(User user) {
         UserResponse response = new UserResponse();
         response.setId(user.getId());
+        response.setName(user.getName());
         response.setUsername(user.getUsername());
         response.setEmail(user.getEmail());
         response.setPhone(user.getPhone());
@@ -125,6 +109,8 @@ public class ProfileService {
                 return "超级管理员";
             case "USER":
                 return "普通用户";
+            case "TEACHER":
+                return "教师";
             default:
                 return roleCode;
         }

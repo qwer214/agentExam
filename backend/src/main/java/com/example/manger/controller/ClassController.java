@@ -140,11 +140,15 @@ public class ClassController {
         return BaseContext.getCurrentId();
     }
 
+    /** 与 JwtAuthenticationFilter 一致：角色编码 SUPER_ADMIN → 权限名 ROLE_SUPER_ADMIN */
     private boolean isAdmin(Authentication authentication) {
         if (authentication == null || authentication.getAuthorities() == null) {
             return false;
         }
         return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+                .anyMatch(a -> {
+                    String auth = a.getAuthority();
+                    return "ROLE_SUPER_ADMIN".equals(auth) || "ROLE_ADMIN".equals(auth);
+                });
     }
 }

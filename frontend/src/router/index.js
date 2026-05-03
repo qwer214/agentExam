@@ -99,6 +99,12 @@ const routes = [
         component: () => import('../views/admin/IpAccessManagement.vue'),
         meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
       },
+      {
+        path: 'settings',
+        name: 'AdminPersonalSettings',
+        component: Profile,
+        meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
+      },
     ]
   },
   {
@@ -117,10 +123,14 @@ const routes = [
         meta: { requiresAuth: true, role: 'USER' }
       },
       {
-        path: 'profile',
-        name: 'Profile',
+        path: 'settings',
+        name: 'UserPersonalSettings',
         component: Profile,
         meta: { requiresAuth: true, role: 'USER' }
+      },
+      {
+        path: 'profile',
+        redirect: '/user/settings'
       },
       {
         path: 'exam/:id/info',
@@ -228,6 +238,12 @@ const routes = [
         name: 'GradingInterface',
         component: GradingInterface,
         meta: { requiresAuth: true, role: 'TEACHER' }
+      },
+      {
+        path: 'personal-settings',
+        name: 'TeacherPersonalSettings',
+        component: Profile,
+        meta: { requiresAuth: true, role: 'TEACHER' }
       }
     ]
   }
@@ -292,17 +308,19 @@ router.beforeEach(async (to, from, next) => {
   if (to.meta.requiresAuth) {
     const authStatus = await checkAuthStatus()
     if (authStatus.isAuthenticated) {
-      // 检查角色权限
-      if (to.meta.role && authStatus.role !== to.meta.role) {
-        // 角色不匹配，跳转到对应角色的首页
-        if (authStatus.role === 'SUPER_ADMIN') {
-          next('/admin/dashboard')
-        } else if (authStatus.role === 'TEACHER') {
-          next('/teacher/dashboard')
-        } else {
-          next('/user/exam')
+      // 检查角色权限（支持 meta.role 为字符串或字符串数组）
+      if (to.meta.role) {
+        const allowed = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role]
+        if (!allowed.includes(authStatus.role)) {
+          if (authStatus.role === 'SUPER_ADMIN') {
+            next('/admin/dashboard')
+          } else if (authStatus.role === 'TEACHER') {
+            next('/teacher/dashboard')
+          } else {
+            next('/user/exam')
+          }
+          return
         }
-        return
       }
       // 已认证且角色匹配，允许访问
       next()

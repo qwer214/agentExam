@@ -9,9 +9,6 @@
             <h1>欢迎回来，{{ userInfo.name }}！</h1>
             <p>准备好开始今天的学习和考试了吗？</p>
           </div>
-          <div class="welcome-avatar">
-            <div class="avatar-icon">👨‍🎓</div>
-          </div>
         </div>
       </div>
 
@@ -464,9 +461,6 @@ onMounted(() => {
   padding: 32px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   border: 1px solid rgba(17, 24, 39, 0.08);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .welcome-content h1 {
@@ -479,18 +473,6 @@ onMounted(() => {
 .welcome-content p {
   font-size: 16px;
   color: rgba(15, 23, 42, 0.72);
-}
-
-.welcome-avatar {
-  width: 80px;
-  height: 80px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.22);
 }
 
 /* 考试卡片 */

@@ -130,6 +130,9 @@ const activeMenu = ref('dashboard')
 
 // 当前页面标题
 const currentPageTitle = computed(() => {
+  if (route.path.includes('/teacher/personal-settings')) {
+    return '个人设置'
+  }
   const titleMap = {
     'dashboard': '仪表盘',
     'question-bank': '题库管理',
@@ -199,7 +202,7 @@ const handleMenuSelect = (index) => {
 // 用户下拉菜单处理
 const handleUserCommand = async (command) => {
   if (command === 'profile') {
-    ElMessage.info('个人设置功能开发中...')
+    router.push('/teacher/personal-settings')
   } else if (command === 'logout') {
     try {
       await ElMessageBox.confirm('确定要退出登录吗？', '提示', {

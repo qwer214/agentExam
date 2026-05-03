@@ -34,6 +34,12 @@ public interface StudentExamRepository extends JpaRepository<StudentExam, Long> 
      * 根据学生ID查询考试记录
      */
     List<StudentExam> findByStudentIdAndIsActiveTrueOrderByCreatedAtDesc(Long studentId);
+
+    /**
+     * 删除某学生的全部考试记录（含 inactive）。删除用户前必须先清理，否则受 student_exams_ibfk_2 约束。
+     * 依赖数据库对 grading_results / student_answers 相对 student_exams 的 ON DELETE CASCADE。
+     */
+    void deleteByStudentId(Long studentId);
     
     /**
      * 根据考试ID统计参与学生数量
