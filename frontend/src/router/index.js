@@ -75,6 +75,12 @@ const routes = [
         component: () => import('../views/teacher/ClassManagement.vue'),
         meta: { requiresAuth: true, role: 'SUPER_ADMIN'}
       },
+      {
+        path: 'usage-doc',
+        name: 'AdminUsageDoc',
+        component: () => import('../views/admin/AdminUsageDoc.vue'),
+        meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
+      },
       // {
       //   path: 'roles',
       //   name: 'RoleManagement',

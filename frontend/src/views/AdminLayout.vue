@@ -30,6 +30,10 @@
             <el-icon><School /></el-icon>
             <span>班级管理</span>
           </el-menu-item>
+          <el-menu-item index="/admin/usage-doc" :route="{ path: '/admin/usage-doc' }">
+            <el-icon><Document /></el-icon>
+            <span>流程说明</span>
+          </el-menu-item>
           
           <!-- <el-menu-item index="/admin/roles">
             <el-icon><UserFilled /></el-icon>
@@ -94,7 +98,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { House, User, UserFilled, Lock, Menu, Monitor, ArrowDown, Setting } from '@element-plus/icons-vue'
+import { House, User, UserFilled, Lock, Menu, Monitor, ArrowDown, Setting, Document } from '@element-plus/icons-vue'
 import { getUserInfo } from '@/api/user'
 
 const router = useRouter()
@@ -111,6 +115,7 @@ const getCurrentPageTitle = () => {
     '/admin/users': '用户管理',
     '/admin/major-management': '专业管理',
     '/admin/class-management': '班级管理',
+    '/admin/usage-doc': '流程说明',
     // '/admin/roles': '角色管理',
     // '/admin/permissions': '权限管理',
     // '/admin/menus': '菜单管理',

@@ -1148,14 +1148,6 @@ export function saveStudentExamDraft(examId, data) {
   })
 }
 
-// 获取学生考试统计
-export function getStudentExamStats() {
-  return request({
-    url: '/api/student/exams/stats',
-    method: 'get'
-  })
-}
-
 // 获取客户端IP地址
 export function getClientIP() {
   return request({
@@ -1181,7 +1173,6 @@ export const studentExamApi = {
   startStudentExam,
   submitStudentExam,
   saveStudentExamDraft,
-  getStudentExamStats,
   getStudentExamPaper,
   getStudentExamResult
 }

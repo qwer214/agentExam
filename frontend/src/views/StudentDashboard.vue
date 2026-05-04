@@ -119,34 +119,6 @@
         </div>
       </div>
 
-      <!-- 学习统计 -->
-      <div class="stats-section">
-        <div class="stats-card">
-          <div class="card-title">
-            <span class="card-icon">📈</span>
-            <span>学习统计</span>
-          </div>
-          <div class="stats-grid">
-            <div class="stat-item">
-              <div class="stat-value">{{ stats.totalExams }}</div>
-              <div class="stat-label">总考试数</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">{{ stats.avgScore }}%</div>
-              <div class="stat-label">平均分</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">{{ stats.studyDays }}</div>
-              <div class="stat-label">学习天数</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">{{ stats.rank }}</div>
-              <div class="stat-label">班级排名</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 最新通知 -->
       <div class="notifications-section">
         <div class="notifications-card">
@@ -169,36 +141,12 @@
           </div>
         </div>
       </div>
-
-      <!-- 学习建议 -->
-      <div class="suggestions-section">
-        <div class="suggestions-card">
-          <div class="card-title">
-            <span class="card-icon">💡</span>
-            <span>学习建议</span>
-          </div>
-          <div class="suggestions-list">
-            <div class="suggestion-item">
-              <div class="suggestion-icon">📚</div>
-              <div class="suggestion-text">建议每天至少学习2小时，保持学习节奏</div>
-            </div>
-            <div class="suggestion-item">
-              <div class="suggestion-icon">🎯</div>
-              <div class="suggestion-text">重点关注错题，及时复习巩固</div>
-            </div>
-            <div class="suggestion-item">
-              <div class="suggestion-icon">⏰</div>
-              <div class="suggestion-text">合理安排考试时间，避免临时抱佛脚</div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { studentExamApi, courseApi } from '@/api/admin'
@@ -227,14 +175,6 @@ const loading = ref(false)
 const ongoingExams = ref([])
 const upcomingExams = ref([])
 const completedExams = ref([])
-
-// 统计数据
-const stats = ref({
-  totalExams: 0,
-  avgScore: 0,
-  studyDays: 0,
-  rank: 0
-})
 
 // 通知数据
 const notifications = ref([])
@@ -285,19 +225,6 @@ const loadExamData = async () => {
 const handleCourseChange = () => {
   // 课程切换时重新加载考试数据，后端会根据courseId筛选
   loadExamData()
-}
-
-// 加载统计数据
-const loadStats = async () => {
-  try {
-    const response = await studentExamApi.getStudentExamStats()
-    
-    if (response.code === 200) {
-      stats.value = response.data
-    }
-  } catch (error) {
-    console.error('Load stats error:', error)
-  }
 }
 
 // 切换标签页
@@ -430,7 +357,6 @@ onMounted(() => {
   // 加载数据
   loadCourseList()
   loadExamData()
-  loadStats()
 })
 </script>
 
@@ -720,46 +646,19 @@ onMounted(() => {
   font-size: 16px;
 }
 
-/* 统计和学习建议 */
-.stats-section,
-.notifications-section,
-.suggestions-section {
+.notifications-section {
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
 }
 
-.stats-card,
-.notifications-card,
-.suggestions-card {
+.notifications-card {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(14px);
   border-radius: 14px;
   padding: 24px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   border: 1px solid rgba(17, 24, 39, 0.08);
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.stat-item {
-  text-align: center;
-}
-
-.stat-value {
-  font-size: 28px;
-  font-weight: bold;
-  color: rgb(37, 99, 235);
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: rgba(15, 23, 42, 0.72);
 }
 
 /* 通知列表 */
@@ -798,32 +697,6 @@ onMounted(() => {
   color: rgba(15, 23, 42, 0.56);
 }
 
-/* 学习建议 */
-.suggestions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.suggestion-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(17, 24, 39, 0.08);
-  border-radius: 12px;
-}
-
-.suggestion-icon {
-  font-size: 20px;
-}
-
-.suggestion-text {
-  color: rgba(15, 23, 42, 0.72);
-  font-size: 14px;
-}
-
 /* 响应式设计 */
 @media (max-width: 768px) {
   .exam-cards {
@@ -832,10 +705,6 @@ onMounted(() => {
   
   .quick-actions {
     grid-template-columns: 1fr;
-  }
-  
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
   
   .welcome-card {
