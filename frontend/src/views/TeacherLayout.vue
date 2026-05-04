@@ -18,23 +18,22 @@
           <el-icon><House /></el-icon>
           <span>仪表盘</span>
         </el-menu-item>
-        <el-menu-item index="question-bank">
-          <el-icon><Collection /></el-icon>
-          <span>题库管理</span>
+        <el-menu-item index="usage-flow">
+          <el-icon><Guide /></el-icon>
+          <span>使用流程</span>
+        </el-menu-item>
+        <el-menu-item index="student-management">
+          <el-icon><User /></el-icon>
+          <span>学生管理</span>
         </el-menu-item>
         <el-menu-item index="course-management">
           <el-icon><Reading /></el-icon>
           <span>课程管理</span>
         </el-menu-item>
-        <!-- 专业管理暂时隐藏，保留代码 -->
-        <!-- <el-menu-item index="major-management">
-          <el-icon><Reading /></el-icon>
-          <span>专业管理</span>
-        </el-menu-item> -->
-        <!-- <el-menu-item index="class-management">
-          <el-icon><School /></el-icon>
-          <span>班级管理</span>
-        </el-menu-item> -->
+        <el-menu-item index="question-bank">
+          <el-icon><Collection /></el-icon>
+          <span>题库管理</span>
+        </el-menu-item>
         <el-menu-item index="exam-grouping">
           <el-icon><Document /></el-icon>
           <span>组卷管理</span>
@@ -42,10 +41,6 @@
         <el-menu-item index="exam-management">
           <el-icon><List /></el-icon>
           <span>考试管理</span>
-        </el-menu-item>
-        <el-menu-item index="student-management">
-          <el-icon><User /></el-icon>
-          <span>学生管理</span>
         </el-menu-item>
         <el-menu-item index="score-analysis">
           <el-icon><TrendCharts /></el-icon>
@@ -102,15 +97,15 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  House, 
-  Collection, 
+  House,
+  Guide,
+  Collection,
   Reading,
-  School,
-  Document, 
-  List, 
-  User, 
-  TrendCharts, 
-  View, 
+  Document,
+  List,
+  User,
+  TrendCharts,
+  View,
   Setting,
   ArrowDown
 } from '@element-plus/icons-vue'
@@ -135,11 +130,12 @@ const currentPageTitle = computed(() => {
   }
   const titleMap = {
     'dashboard': '仪表盘',
-    'question-bank': '题库管理',
+    'usage-flow': '使用流程',
+    'student-management': '学生管理',
     'course-management': '课程管理',
+    'question-bank': '题库管理',
     'exam-grouping': '组卷管理',
     'exam-management': '考试管理',
-    'student-management': '学生管理',
     'score-analysis': '批改试卷',
     'monitoring': '监考中心',
     'settings': '系统设置'
@@ -158,11 +154,13 @@ const getUserInfo = () => {
 // 根据当前路由设置激活菜单
 const setActiveMenuFromRoute = () => {
   const currentPath = route.path
-  if (currentPath.includes('/teacher/course-management')) {
+  if (currentPath.includes('/teacher/usage-flow')) {
+    activeMenu.value = 'usage-flow'
+  } else if (currentPath.includes('/teacher/course-management')) {
     activeMenu.value = 'course-management'
-  } else if (currentPath.includes('/teacher/question-bank')) {
+  } else if (currentPath.includes('/teacher/question-bank') || currentPath.includes('/teacher/course-question-bank')) {
     activeMenu.value = 'question-bank'
-  } else if (currentPath.includes('/teacher/exam-grouping')) {
+  } else if (currentPath.includes('/teacher/exam-grouping') || currentPath.includes('/teacher/manual-paper-grouping')) {
     activeMenu.value = 'exam-grouping'
   } else if (currentPath.includes('/teacher/exam-management')) {
     activeMenu.value = 'exam-management'
@@ -183,11 +181,12 @@ const handleMenuSelect = (index) => {
   // 根据菜单项跳转到对应页面
   const routeMap = {
     'dashboard': '/teacher/dashboard',
-    'question-bank': '/teacher/question-bank',
+    'usage-flow': '/teacher/usage-flow',
+    'student-management': '/teacher/student-management',
     'course-management': '/teacher/course-management',
+    'question-bank': '/teacher/question-bank',
     'exam-grouping': '/teacher/exam-grouping',
     'exam-management': '/teacher/exam-management',
-    'student-management': '/teacher/student-management',
     'score-analysis': '/teacher/score-analysis',
     'monitoring': '/teacher/monitoring',
     'settings': '/teacher/settings'

@@ -26,18 +26,25 @@
 
     <div class="quick-actions">
       <h3>快速操作</h3>
+      <p class="quick-actions-hint">顺序与左侧导航一致；带截图的完整指引请打开侧边栏「使用流程」。</p>
       <div class="action-buttons">
+        <el-button type="primary" size="large" round @click="handleStudentManagement">
+          学生管理
+        </el-button>
+        <el-button type="primary" size="large" round @click="handleCourseManagement">
+          课程管理
+        </el-button>
         <el-button type="primary" size="large" round @click="handleQuestionBank">
           题库管理
         </el-button>
         <el-button type="primary" size="large" round @click="handleSmartGrouping">
-          智能组卷
+          组卷管理
+        </el-button>
+        <el-button type="primary" size="large" round @click="handleExamManagement">
+          考试管理
         </el-button>
         <el-button type="primary" size="large" round @click="handleScoreAnalysis">
-          成绩分析
-        </el-button>
-        <el-button type="primary" size="large" round @click="handleStudentManagement">
-          学生管理
+          批改试卷
         </el-button>
       </div>
     </div>
@@ -83,6 +90,14 @@ const recentActivities = ref([])
 const loading = ref(false)
 
 // 快速操作处理函数
+const handleStudentManagement = () => {
+  router.push('/teacher/student-management')
+}
+
+const handleCourseManagement = () => {
+  router.push('/teacher/course-management')
+}
+
 const handleQuestionBank = () => {
   router.push('/teacher/question-bank')
 }
@@ -91,12 +106,12 @@ const handleSmartGrouping = () => {
   router.push('/teacher/exam-grouping')
 }
 
-const handleScoreAnalysis = () => {
-  router.push('/teacher/score-analysis')
+const handleExamManagement = () => {
+  router.push('/teacher/exam-management')
 }
 
-const handleStudentManagement = () => {
-  router.push('/teacher/student-management')
+const handleScoreAnalysis = () => {
+  router.push('/teacher/score-analysis')
 }
 
 // 加载仪表盘数据
@@ -199,8 +214,14 @@ onMounted(() => {
 }
 
 .quick-actions h3 {
-  margin-bottom: 15px;
+  margin-bottom: 8px;
   color: rgba(15, 23, 42, 0.92);
+}
+
+.quick-actions-hint {
+  margin: 0 0 15px;
+  font-size: 13px;
+  color: rgba(15, 23, 42, 0.55);
 }
 
 .action-buttons {

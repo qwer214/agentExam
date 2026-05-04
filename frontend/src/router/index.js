@@ -180,6 +180,12 @@ const routes = [
         meta: { requiresAuth: true, role: 'TEACHER' }
       },
       {
+        path: 'usage-flow',
+        name: 'TeacherUsageFlow',
+        component: () => import('@/views/teacher/TeacherUsageFlow.vue'),
+        meta: { requiresAuth: true, role: 'TEACHER' }
+      },
+      {
         path: 'question-bank',
         name: 'QuestionBankManagement',
         component: QuestionBankManagement,
