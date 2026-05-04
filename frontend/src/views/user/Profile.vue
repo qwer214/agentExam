@@ -1,6 +1,15 @@
 <template>
   <div class="profile-page">
     <div class="page-header">
+      <el-button
+        v-if="isStudentProfile"
+        class="profile-back-btn"
+        text
+        @click="goBackStudent"
+      >
+        <el-icon><ArrowLeft /></el-icon>
+        返回
+      </el-button>
       <h2>个人设置</h2>
       <p>可修改登录用户名与密码；真实姓名、邮箱、手机号等如需变更请联系管理员。</p>
     </div>
@@ -97,9 +106,20 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import { getUserInfo, updateProfile, changePassword as changePasswordApi } from '../../api/user'
+
+const route = useRoute()
+const router = useRouter()
+
+const isStudentProfile = computed(() => route.name === 'UserPersonalSettings')
+
+const goBackStudent = () => {
+  router.push('/user/exam')
+}
 
 const saving = ref(false)
 const passwordLoading = ref(false)
@@ -240,6 +260,18 @@ onMounted(() => {
 
 .page-header {
   margin-bottom: 20px;
+}
+
+.profile-back-btn {
+  padding: 0 4px 0 0;
+  margin: 0 0 10px -4px;
+  height: auto;
+  font-size: 14px;
+  color: #606266;
+}
+
+.profile-back-btn:hover {
+  color: #409eff;
 }
 
 .page-header h2 {
