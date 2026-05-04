@@ -31,6 +31,11 @@ public interface PaperRepository extends JpaRepository<Paper, Long> {
      * 根据课程ID查询试卷
      */
     List<Paper> findByCourseIdAndIsActiveTrue(Long courseId);
+
+    /**
+     * 按课程 ID 查询全部试卷（含已停用），用于删除课程时级联清理
+     */
+    List<Paper> findByCourseId(Long courseId);
     
     /**
      * 根据试卷代码查询

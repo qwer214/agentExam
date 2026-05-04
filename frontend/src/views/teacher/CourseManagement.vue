@@ -317,7 +317,7 @@ const handleEdit = (row) => {
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除课程"${row.courseName}"吗？`,
+      `确定要永久删除课程「${row.courseName}」吗？将一并删除该课程下的试卷、考试及学生考试记录，且不可恢复。若有考试处于「进行中」，系统将拒绝删除。`,
       '确认删除',
       {
         confirmButtonText: '确定',

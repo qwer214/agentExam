@@ -105,4 +105,14 @@ public interface ExamRepository extends JpaRepository<Exam, Long>, JpaSpecificat
      * 根据教师ID查询考试（按创建时间降序）
      */
     List<Exam> findByTeacherIdAndIsActiveTrueOrderByCreatedAtDesc(Long teacherId);
+
+    /**
+     * 按课程 ID 查询全部考试（含已停用），用于删除课程时级联清理
+     */
+    List<Exam> findByCourseId(Long courseId);
+
+    /**
+     * 是否存在指定课程下、仍处于激活且「进行中」的考试（删除课程前用于拦截）
+     */
+    boolean existsByCourseIdAndStatusAndIsActiveTrue(Long courseId, Exam.ExamStatus status);
 }

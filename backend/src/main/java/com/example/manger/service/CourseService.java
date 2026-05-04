@@ -2,12 +2,17 @@ package com.example.manger.service;
 
 import com.example.manger.dto.*;
 import com.example.manger.entity.Course;
+import com.example.manger.entity.Exam;
+import com.example.manger.entity.Paper;
 import com.example.manger.entity.TeacherCourse;
 import com.example.manger.entity.User;
 import com.example.manger.exception.BusinessException;
 import com.example.manger.exception.ErrorCode;
 import com.example.manger.repository.ClassCourseRepository;
 import com.example.manger.repository.CourseRepository;
+import com.example.manger.repository.ExamRepository;
+import com.example.manger.repository.PaperRepository;
+import com.example.manger.repository.StudentExamRepository;
 import com.example.manger.repository.TeacherCourseRepository;
 import com.example.manger.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +36,9 @@ public class CourseService {
     private final ClassCourseRepository classCourseRepository;
     private final UserRepository userRepository;
     private final TeacherCourseRepository teacherCourseRepository;
+    private final ExamRepository examRepository;
+    private final PaperRepository paperRepository;
+    private final StudentExamRepository studentExamRepository;
     /**
      * 创建课程
      */
@@ -97,22 +105,34 @@ public class CourseService {
     }
     
     /**
-     * 删除课程
+     * 物理删除课程及其依赖数据（考试、学生考试记录、试卷、班级-课程关联等）。
+     * 数据库中对 courses 的 RESTRICT 外键：须先删 exams / papers / class_courses；
+     * question_courses、teacher_courses 对课程一般为 ON DELETE CASCADE，删除课程行时会一并清理。
      */
     @Transactional
     public void deleteCourse(Long id) {
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND, "课程不存在"));
-        
-        // 检查是否有班级课程关联使用此课程
-        // 这里需要检查ClassCourseRepository，暂时跳过检查
-        // long classCount = classCourseRepository.countByCourseId(id);
-        // if (classCount > 0) {
-        //     throw new BusinessException(ErrorCode.COURSE_HAS_CLASSES, "课程下存在班级，无法删除");
-        // }
-        
-        course.setIsActive(false);
-        courseRepository.save(course);
+        if (!courseRepository.existsById(id)) {
+            throw new BusinessException(ErrorCode.COURSE_NOT_FOUND, "课程不存在");
+        }
+
+        if (examRepository.existsByCourseIdAndStatusAndIsActiveTrue(id, Exam.ExamStatus.ONGOING)) {
+            throw new BusinessException(
+                    ErrorCode.COURSE_DELETE_HAS_ONGOING_EXAM,
+                    "该课程下存在进行中的考试，请先结束考试后再删除课程");
+        }
+
+        List<Exam> exams = examRepository.findByCourseId(id);
+        for (Exam exam : exams) {
+            studentExamRepository.deleteByExamId(exam.getId());
+        }
+        examRepository.deleteAll(exams);
+
+        List<Paper> papers = paperRepository.findByCourseId(id);
+        paperRepository.deleteAll(papers);
+
+        classCourseRepository.deleteByCourseId(id);
+
+        courseRepository.deleteById(id);
     }
     
     /**

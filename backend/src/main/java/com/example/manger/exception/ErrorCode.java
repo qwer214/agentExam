@@ -51,6 +51,8 @@ public class ErrorCode {
     public static final int COURSE_NOT_FOUND = 7001;
     public static final int COURSE_CODE_EXISTS = 7002;
     public static final int COURSE_HAS_CLASSES = 7003;
+    /** 课程下仍有进行中的考试，禁止删除课程 */
+    public static final int COURSE_DELETE_HAS_ONGOING_EXAM = 7004;
     
     // 班级相关错误码 (8000-8999)
     public static final int CLASS_NOT_FOUND = 8001;
