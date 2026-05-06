@@ -72,10 +72,10 @@
             </el-button>
           </el-form-item>
           
-          <div class="register-link">
+          <!-- <div class="register-link">
             还没有账号？
             <router-link to="/register">立即注册</router-link>
-          </div>
+          </div> -->
         </el-form>
       </div>
     </div>
@@ -325,7 +325,7 @@ onMounted(() => {
   font-size: 16px;
   border-radius: 12px;
 }
-
+/* 
 .register-link {
   text-align: center;
   margin-top: 20px;
@@ -340,6 +340,6 @@ onMounted(() => {
 
 .register-link a:hover {
   text-decoration: underline;
-}
-
+} 
+*/
 </style>
