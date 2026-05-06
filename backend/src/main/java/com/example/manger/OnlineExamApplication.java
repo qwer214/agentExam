@@ -6,10 +6,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-public class MangerApplication {
+public class OnlineExamApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(MangerApplication.class, args);
+        SpringApplication.run(OnlineExamApplication.class, args);
     }
 
 }

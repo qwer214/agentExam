@@ -13,10 +13,10 @@
     </parent>
 
     <groupId>com.example</groupId>
-    <artifactId>manger</artifactId>
+    <artifactId>onlineexam</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>manger</name>
-    <description>manger</description>
+    <name>onlineexam</name>
+    <description>在线考试系统后端</description>
 
     <properties>
         <java.version>17</java.version>
@@ -215,6 +215,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.example.manger.OnlineExamApplication</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

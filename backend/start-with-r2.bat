@@ -27,6 +27,6 @@ echo 正在启动在线考试系统后端服务...
 echo R2 存储状态: %R2_ENABLED%
 
 REM 启动 Spring Boot 应用
-java -jar target/manger-0.0.1-SNAPSHOT.jar
+java -jar target/onlineexam-0.0.1-SNAPSHOT.jar
 
 pause

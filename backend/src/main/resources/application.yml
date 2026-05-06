@@ -7,7 +7,7 @@ spring:
     resources:
       static-locations: classpath:/static/,file:./uploads/
   application:
-    name: manger
+    name: onlineexam
 
   # 文件上传配置
   servlet:
