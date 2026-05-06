@@ -91,7 +91,7 @@ Authorization: Bearer {token}
 
 **接口**: `POST /api/auth/login`
 
-**描述**: 用户通过用户名密码或短信验证码登录
+**描述**: 用户通过用户名密码与图形验证码登录
 
 **请求参数**:
 ```json
@@ -100,7 +100,7 @@ Authorization: Bearer {token}
   "password": "string",
   "captcha": "string",
   "captchaId": "string",
-  "loginType": "PASSWORD | SMS"
+  "rememberMe": false
 }
 ```
 
@@ -169,60 +169,6 @@ Authorization: Bearer {token}
   "code": 200,
   "message": "令牌刷新成功",
   "data": "new_token_string"
-}
-```
-
----
-
-### 1.6 发送短信验证码
-
-**接口**: `POST /api/auth/sms/send`
-
-**描述**: 发送短信验证码到指定手机号，支持注册和登录两种类型
-
-**请求参数**:
-```json
-{
-  "phone": "string",
-  "type": "register | login"
-}
-```
-
-**响应示例**:
-```json
-{
-  "code": 200,
-  "message": "验证码发送成功",
-  "data": {
-    "success": true,
-    "message": "验证码已发送"
-  }
-}
-```
-
----
-
-### 1.7 验证短信验证码
-
-**接口**: `POST /api/auth/sms/verify`
-
-**描述**: 验证短信验证码是否正确且未过期
-
-**请求参数**:
-```json
-{
-  "phone": "string",
-  "code": "string",
-  "type": "register | login"
-}
-```
-
-**响应示例**:
-```json
-{
-  "code": 200,
-  "message": "验证码验证成功",
-  "data": true
 }
 ```
 

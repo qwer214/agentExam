@@ -434,29 +434,6 @@ CREATE TABLE `roles` (
 
 
 
-/*Table structure for table `sms_codes` */
-
-DROP TABLE IF EXISTS `sms_codes`;
-
-CREATE TABLE `sms_codes` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '手机号',
-  `code` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '验证码',
-  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '验证码类型：register-注册, login-登录',
-  `is_used` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否已使用',
-  `expire_time` datetime NOT NULL COMMENT '过期时间',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `used_time` datetime DEFAULT NULL COMMENT '使用时间',
-  `ip_address` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IP地址',
-  `user_agent` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '用户代理',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_phone_type` (`phone`,`type`) USING BTREE,
-  KEY `idx_expire_time` (`expire_time`) USING BTREE,
-  KEY `idx_create_time` (`create_time`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='短信验证码表';
-
-
-
 /*Table structure for table `student_answers` */
 
 DROP TABLE IF EXISTS `student_answers`;

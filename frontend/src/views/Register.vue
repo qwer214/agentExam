@@ -88,26 +88,6 @@
           />
         </el-form-item>
         
-        <el-form-item prop="smsCode">
-          <div class="sms-code-input">
-            <el-input
-              v-model="registerForm.smsCode"
-              placeholder="请输入短信验证码"
-              prefix-icon="Message"
-              size="large"
-              maxlength="6"
-            />
-            <el-button
-              type="primary"
-              size="large"
-              :disabled="smsCountdown > 0 || !isPhoneValid"
-              @click="sendSmsCode"
-            >
-              {{ smsCountdown > 0 ? `${smsCountdown}s` : '获取验证码' }}
-            </el-button>
-          </div>
-        </el-form-item>
-        
         <el-form-item>
           <el-button
             type="primary"
@@ -130,7 +110,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { register } from '../api/user'
@@ -139,22 +119,13 @@ const router = useRouter()
 const registerFormRef = ref()
 const loading = ref(false)
 
-// 短信验证码倒计时
-const smsCountdown = ref(0)
-
-// 手机号格式验证
-const isPhoneValid = computed(() => {
-  return /^1[3-9]\d{9}$/.test(registerForm.phone)
-})
-
 const registerForm = reactive({
   username: '',
   name: '',
   password: '',
   confirmPassword: '',
   phone: '',
-  email: '',
-  smsCode: ''
+  email: ''
 })
 
 // 表单验证规则
@@ -191,61 +162,7 @@ const registerRules = {
   email: [
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
-  ],
-  smsCode: [
-    { required: true, message: '请输入短信验证码', trigger: 'blur' },
-    { pattern: /^\d{4}$/, message: '请输入4位数字验证码', trigger: 'blur' }
   ]
-}
-
-// 发送短信验证码
-const sendSmsCode = async () => {
-  if (!isPhoneValid.value) {
-    ElMessage.error('请输入正确的手机号')
-    return
-  }
-  
-  try {
-    const response = await fetch('/api/auth/sms/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        phone: registerForm.phone,
-        type: 'register'
-      })
-    })
-    
-    const result = await response.json()
-    
-    if (result.code === 200) {
-      ElMessage.success('验证码发送成功')
-      startCountdown()
-      
-      // 测试时显示验证码
-      if (result.data && result.data.code) {
-        console.log('短信验证码:', result.data.code)
-        ElMessage.info(`验证码: ${result.data.code}`)
-      }
-    } else {
-      ElMessage.error(result.message || '发送失败')
-    }
-  } catch (error) {
-    console.error('发送验证码失败:', error)
-    ElMessage.error('发送验证码失败')
-  }
-}
-
-// 开始倒计时
-const startCountdown = () => {
-  smsCountdown.value = 60
-  const timer = setInterval(() => {
-    smsCountdown.value--
-    if (smsCountdown.value <= 0) {
-      clearInterval(timer)
-    }
-  }, 1000)
 }
 
 // 注册处理
@@ -256,8 +173,8 @@ const handleRegister = async () => {
     await registerFormRef.value.validate()
     loading.value = true
     
-    const { name,username, password, phone, email, smsCode } = registerForm
-    const response = await register({ name, username, password, phone, email, smsCode })
+    const { name, username, password, phone, email } = registerForm
+    await register({ name, username, password, phone, email })
     
     ElMessage.success('注册成功！')
     router.push('/login')
@@ -350,18 +267,5 @@ const openSwagger = () => {
 
 .login-link a:hover {
   text-decoration: underline;
-}
-
-.sms-code-input {
-  display: flex;
-  gap: 10px;
-}
-
-.sms-code-input .el-input {
-  flex: 1;
-}
-
-.sms-code-input .el-button {
-  min-width: 120px;
 }
 </style>

@@ -208,10 +208,8 @@ const startExam = async () => {
   try {
     loading.value = true
     const examId = route.params.id
-    await studentExamApi.startStudentExam(examId)
-    
-    ElMessage.success('考试已开始，即将进入身份检测')
-    // 跳转到摄像头身份检测页面
+    // 开考时间由后端在「人脸通过并进入答题页」时记录，此处仅进入身份检测，避免核验耗时占用考试时长
+    ElMessage.success('即将进入身份检测')
     await router.push({
       name: 'ExamFaceVerify',
       params: { id: examId }

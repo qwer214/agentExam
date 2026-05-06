@@ -5,7 +5,6 @@ import com.example.manger.dto.AuthResponse;
 import com.example.manger.dto.LoginRequest;
 import com.example.manger.dto.RegisterRequest;
 import com.example.manger.service.CaptchaService;
-import com.example.manger.service.SmsService;
 import com.example.manger.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -15,17 +14,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "认证管理", description = "用户登录、注册、验证码等认证相关接口")
+@Tag(name = "认证管理", description = "用户登录、注册、图形验证码等认证相关接口")
 public class AuthController {
     
     private final UserService userService;
     private final CaptchaService captchaService;
-    private final SmsService smsService;
     
     /**
      * 用户注册
@@ -106,44 +102,4 @@ public class AuthController {
         
         return request.getRemoteAddr();
     }
-    
-    /**
-     * 发送短信验证码
-     */
-    @PostMapping("/sms/send")
-    @Operation(summary = "发送短信验证码", description = "发送短信验证码到指定手机号，仅用于注册")
-    public ApiResponse<Map<String, Object>> sendSmsCode(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
-        try {
-            String phone = request.get("phone");
-            String type = request.get("type"); // register
-            
-            if (phone == null || phone.trim().isEmpty()) {
-                return ApiResponse.error("手机号不能为空");
-            }
-            
-            if (type == null || !type.equals("register")) {
-                return ApiResponse.error("验证码类型无效");
-            }
-            
-            // 验证手机号格式
-            if (!phone.matches("^1[3-9]\\d{9}$")) {
-                return ApiResponse.error("手机号格式不正确");
-            }
-            
-            String ipAddress = getClientIpAddress(httpRequest);
-            String userAgent = httpRequest.getHeader("User-Agent");
-            
-            Map<String, Object> result = smsService.sendSmsCode(phone, type, ipAddress, userAgent);
-            
-            if ((Boolean) result.get("success")) {
-                return ApiResponse.success("验证码发送成功", result);
-            } else {
-                return ApiResponse.error((String) result.get("message"));
-            }
-            
-        } catch (Exception e) {
-            return ApiResponse.error("发送验证码失败: " + e.getMessage());
-        }
-    }
-    
 }

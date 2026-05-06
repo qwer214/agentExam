@@ -106,7 +106,12 @@ public class AIGradingController {
                     fillBlankQuestions.size() + subjectiveQuestions.size(),
                     cozeConfig.getWorkflowId(), cozeConfig.getSpaceId());
 
-            String aiResponse = cozeService.runWorkflow(examId, studentId, jwtAuthorization);
+            String aiResponse = cozeService.runGradingWorkflow(
+                    examId,
+                    studentId,
+                    jwtAuthorization,
+                    fillBlankQuestions,
+                    subjectiveQuestions);
             log.info("AI判题响应: {}", aiResponse);
 
             Map<String, Object> result = new HashMap<>();

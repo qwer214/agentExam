@@ -137,8 +137,10 @@ coze:
   base-url: http://localhost:8888
   # 智能体 ID
   bot-id: "7625995093744287744"
-  # 工作流 ID（work2）
+  # 工作流 ID（work2，AI 判题）
   workflow-id: "7627769179222835200"
+  # 考前人脸认证 work1 工作流 ID（parameters：name、face_image_url、coze_tunnel_url）
+  face-verify-workflow-id: "7626315075346759680"
   # 空间 ID
   space-id: "7625994960126345216"
   # 请求超时时间（秒）

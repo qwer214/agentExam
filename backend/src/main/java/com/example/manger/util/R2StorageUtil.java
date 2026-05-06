@@ -171,6 +171,62 @@ public class R2StorageUtil {
     }
 
     /**
+     * 上传 JPEG 二进制到 R2（人脸截图等场景），返回公网可访问 URL，供 Coze work1 等消费。
+     *
+     * @param jpegBytes JPEG 图片字节
+     * @param directory 目录名，仅允许字母数字与 -、_（如 {@code face-verify}）
+     */
+    public String uploadJpegBytes(byte[] jpegBytes, String directory) throws IOException {
+        if (!r2Config.getEnabled()) {
+            throw new IllegalStateException("R2 storage is not enabled");
+        }
+        if (s3Client == null) {
+            throw new IllegalStateException("R2 S3 客户端未初始化");
+        }
+        if (jpegBytes == null || jpegBytes.length == 0) {
+            throw new IllegalArgumentException("图片数据不能为空");
+        }
+        long maxBytes = (long) r2Config.getMaxFileSize() * 1024 * 1024;
+        if (jpegBytes.length > maxBytes) {
+            throw new IllegalArgumentException("图片大小超过限制，最大允许 " + r2Config.getMaxFileSize() + " MB");
+        }
+        String safeDir = sanitizeDirectoryName(directory);
+
+        String objectKey = safeDir + "/" + UUID.randomUUID() + ".jpg";
+        try {
+            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                    .bucket(r2Config.getBucketName())
+                    .key(objectKey)
+                    .contentType("image/jpeg")
+                    .contentLength((long) jpegBytes.length)
+                    .build();
+
+            s3Client.putObject(putObjectRequest, RequestBody.fromBytes(jpegBytes));
+
+            String baseUrl = r2Config.getReadUrl() != null && !r2Config.getReadUrl().isEmpty()
+                    ? r2Config.getReadUrl()
+                    : r2Config.getPublicUrl();
+            String publicUrl = baseUrl.endsWith("/")
+                    ? baseUrl + objectKey
+                    : baseUrl + "/" + objectKey;
+
+            log.info("JPEG bytes uploaded to R2 directory {}: {}", safeDir, publicUrl);
+            return publicUrl;
+        } catch (Exception e) {
+            log.error("Failed to upload JPEG bytes to R2", e);
+            throw new IOException("上传图片到 R2 失败", e);
+        }
+    }
+
+    private static String sanitizeDirectoryName(String directory) {
+        if (directory == null || directory.isBlank()) {
+            return "face-verify";
+        }
+        String d = directory.replaceAll("[^a-zA-Z0-9_-]", "");
+        return d.isEmpty() ? "face-verify" : d;
+    }
+
+    /**
      * 从 URL 中删除图片
      *
      * @param imageUrl 图片的公共访问 URL

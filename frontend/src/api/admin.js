@@ -1148,6 +1148,16 @@ export function saveStudentExamDraft(examId, data) {
   })
 }
 
+/** 考前人脸：与 AI 判题共用后端 CozeService → POST Coze /v1/workflow/run */
+export function runStudentFaceVerifyWorkflow(data) {
+  return request({
+    url: '/api/student/face-verify/workflow',
+    method: 'post',
+    data,
+    timeout: 120000
+  })
+}
+
 // 获取客户端IP地址
 export function getClientIP() {
   return request({
@@ -1173,6 +1183,7 @@ export const studentExamApi = {
   startStudentExam,
   submitStudentExam,
   saveStudentExamDraft,
+  runStudentFaceVerifyWorkflow,
   getStudentExamPaper,
   getStudentExamResult
 }
