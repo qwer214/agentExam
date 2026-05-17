@@ -304,12 +304,16 @@
         </el-form-item>
         
         <el-form-item label="班级" prop="classIds">
-          <el-select 
-            v-model="createExamForm.classIds" 
-            placeholder="请选择班级" 
+          <el-select
+            v-model="createExamForm.classIds"
+            placeholder="请选择班级"
+            class="exam-class-select"
             style="width: 100%"
             multiple
+            filterable
             collapse-tags
+            collapse-tags-tooltip
+            :max-collapse-tags="classTagCollapseLimit"
           >
             <el-option
               v-for="classItem in classList"
@@ -318,6 +322,20 @@
               :value="classItem.id"
             />
           </el-select>
+          <div
+            v-if="selectedClassLabels.length > CLASS_TAG_VISIBLE_MAX"
+            class="selected-class-preview"
+          >
+            <el-tag
+              v-for="name in selectedClassLabels"
+              :key="name"
+              size="small"
+              type="info"
+              class="selected-class-tag"
+            >
+              {{ name }}
+            </el-tag>
+          </div>
         </el-form-item>
         
         <el-row :gutter="20">
@@ -480,7 +498,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, ArrowDown, Delete, List } from '@element-plus/icons-vue'
@@ -518,6 +536,23 @@ const createExamForm = reactive({
   isRandomOrder: true,
   isRandomOptions: true,
   allowReview: true
+})
+
+// 班级多选：已选数量较少时全部展示标签，较多时折叠为「+N」
+const CLASS_TAG_VISIBLE_MAX = 6
+
+const classTagCollapseLimit = computed(() => {
+  const count = createExamForm.classIds.length
+  if (count === 0) return 1
+  return Math.min(count, CLASS_TAG_VISIBLE_MAX)
+})
+
+const selectedClassLabels = computed(() => {
+  if (!createExamForm.classIds?.length) return []
+  const idSet = new Set(createExamForm.classIds.map(id => Number(id)))
+  return classList.value
+    .filter(item => idSet.has(Number(item.id)))
+    .map(item => item.className)
 })
 
 // 创建考试表单验证规则
@@ -1044,6 +1079,31 @@ onMounted(() => {
   font-size: 12px;
   color: rgba(15, 23, 42, 0.56);
   font-style: italic;
+}
+
+.exam-class-select :deep(.el-select__wrapper) {
+  min-height: 32px;
+  height: auto;
+}
+
+.exam-class-select :deep(.el-select__selection) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.selected-class-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px dashed rgba(17, 24, 39, 0.12);
+  border-radius: 8px;
+}
+
+.selected-class-tag {
+  max-width: 100%;
 }
 
 .paper-detail {
