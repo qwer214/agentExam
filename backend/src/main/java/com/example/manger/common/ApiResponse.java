@@ -2,6 +2,9 @@ package com.example.manger.common;
 
 import lombok.Data;
 
+/**
+ * 统一 API 响应封装，包含状态码、消息与业务数据。
+ */
 @Data
 public class ApiResponse<T> {
     private Integer code;

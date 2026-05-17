@@ -14,6 +14,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 认证接口控制器，提供用户注册、登录、登出及验证码获取。
+ */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor

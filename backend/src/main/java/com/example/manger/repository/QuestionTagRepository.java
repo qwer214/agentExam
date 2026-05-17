@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+/**
+ * 题目标签数据访问层，提供标签的持久化与分页查询。
+ */
 @Repository
 public interface QuestionTagRepository extends JpaRepository<QuestionTag, Long> {
     

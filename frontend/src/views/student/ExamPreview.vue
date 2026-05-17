@@ -333,7 +333,7 @@ import { ArrowLeft, Edit, View, Check, Refresh, Loading, CaretRight } from '@ele
 import { studentExamApi } from '@/api/admin'
 import { executeCode } from '@/api/user'
 import serverTimeSync from '@/utils/serverTime'
-import { createFullscreenMonitor, enterFullscreen } from '@/utils/fullscreenMonitor'
+import { createFullscreenMonitor, enterFullscreen, exitFullscreen, isFullscreen } from '@/utils/fullscreenMonitor'
 
 
 // 导入 CodeMirror 6（轻量级、易配置、性能好，无需 worker 配置）
@@ -377,6 +377,20 @@ const codeResultDialog = ref({ // 代码执行结果对话框
 
 // 全屏防切屏相关
 const fullscreenMonitor = ref(null)
+/** 交卷或主动离开考试时置为 true，避免退出全屏时误报切屏警告 */
+const isIntentionalFullscreenExit = ref(false)
+
+/** 停止监控并退出全屏（交卷、返回、离开页面时调用） */
+const cleanupExamFullscreen = async () => {
+  isIntentionalFullscreenExit.value = true
+  if (fullscreenMonitor.value) {
+    fullscreenMonitor.value.stop()
+    fullscreenMonitor.value = null
+  }
+  if (isFullscreen()) {
+    await exitFullscreen()
+  }
+}
 
 let timer = null
 
@@ -558,6 +572,7 @@ const loadExamData = async () => {
       const endTime = new Date(examInfo.value.endTime)
       if (now > endTime) {
         ElMessage.error('考试已结束')
+        await cleanupExamFullscreen()
         router.push('/user/exam')
         return
       }
@@ -629,11 +644,13 @@ const loadExamData = async () => {
       }, 1500) // 页面渲染完成后再加载编辑器（延迟更长，确保页面完全可交互）
     } else {
       ElMessage.error(response.message || '获取试卷失败')
+      await cleanupExamFullscreen()
       router.push('/user/exam')
     }
   } catch (error) {
     console.error('Load exam data error:', error)
     ElMessage.error('获取试卷失败')
+    await cleanupExamFullscreen()
     router.push('/user/exam')
   }
 }
@@ -1514,6 +1531,7 @@ const submitExam = async () => {
     if (response.code === 200) {
       ElMessage.success('试卷提交成功')
       clearLocalAnswers() // 清除本地保存的答案
+      await cleanupExamFullscreen()
       router.push('/user/exam')
     } else {
       ElMessage.error(response.message || '提交失败')
@@ -1608,11 +1626,13 @@ const autoSubmitOnTimeUp = async () => {
     if (response.code === 200) {
       ElMessage.success('考试时间已到，答案已自动提交')
       clearLocalAnswers()
+      await cleanupExamFullscreen()
       router.push('/user/exam')
     } else {
       ElMessage.error(response.message || '自动提交失败')
       // 即使提交失败，也跳转回去，因为后端定时任务会处理状态
-      setTimeout(() => {
+      setTimeout(async () => {
+        await cleanupExamFullscreen()
         router.push('/user/exam')
       }, 2000)
     }
@@ -1620,7 +1640,8 @@ const autoSubmitOnTimeUp = async () => {
     console.error('Auto submit on time up error:', error)
     ElMessage.error('自动提交失败，请稍后查看考试结果')
     // 即使出错也跳转回去
-    setTimeout(() => {
+    setTimeout(async () => {
+      await cleanupExamFullscreen()
       router.push('/user/exam')
     }, 2000)
   } finally {
@@ -1628,8 +1649,9 @@ const autoSubmitOnTimeUp = async () => {
   }
 }
 
-// 返回上一页
-const goBack = () => {
+// 返回上一页（主动退出考试）
+const goBack = async () => {
+  await cleanupExamFullscreen()
   router.go(-1)
 }
 
@@ -1642,9 +1664,9 @@ const initFullscreenMonitor = () => {
   
   // 创建监控器（仅保留全屏状态监控，无切屏计数和警告）
   fullscreenMonitor.value = createFullscreenMonitor({
-    onFullscreenChange: (isFullscreen) => {
-      if (!isFullscreen) {
-        // 退出全屏时警告
+    onFullscreenChange: (fullscreen) => {
+      if (!fullscreen && !isIntentionalFullscreenExit.value) {
+        // 非交卷/离开场景下退出全屏时警告
         ElMessage.warning('检测到退出全屏，请立即返回全屏模式')
       }
     }
@@ -1700,6 +1722,7 @@ watch(() => route.params.id, async (newExamId, oldExamId) => {
     // 重新加载新考试数据
     await loadExamData()
     
+    isIntentionalFullscreenExit.value = false
     // 重新进入全屏并启动监控
     const fullscreenSuccess = await enterFullscreen()
     if (!fullscreenSuccess) {
@@ -1714,16 +1737,12 @@ watch(() => route.params.id, async (newExamId, oldExamId) => {
 }, { immediate: false })
 
 // 监听路由变化，当离开考试页面时清理资源
-watch(() => route.path, (newPath, oldPath) => {
+watch(() => route.path, async (newPath, oldPath) => {
   // 如果离开考试预览页面，清理编辑器
   if (oldPath && oldPath.includes('/exam/') && !newPath.includes('/exam/')) {
     console.log('Leaving exam page, cleaning up editors')
     
-    // 停止全屏监控
-    if (fullscreenMonitor.value) {
-      fullscreenMonitor.value.stop()
-      fullscreenMonitor.value = null
-    }
+    await cleanupExamFullscreen()
     
     Object.entries(codeEditors.value).forEach(([key, editor]) => {
       if (editor && editor instanceof EditorView) {
@@ -1741,6 +1760,7 @@ watch(() => route.path, (newPath, oldPath) => {
 
 onMounted(async () => {
   try {
+    isIntentionalFullscreenExit.value = false
     // 初始化服务器时间同步（在加载考试数据之前）
     await serverTimeSync.init()
     
@@ -1779,11 +1799,7 @@ const handleVisibilityChange = () => {
 
 // 组件销毁前清理资源
 onBeforeUnmount(() => {
-  // 停止全屏监控
-  if (fullscreenMonitor.value) {
-    fullscreenMonitor.value.stop()
-    fullscreenMonitor.value = null
-  }
+  cleanupExamFullscreen()
   
   // 清理代码编辑器实例
   Object.values(codeEditors.value).forEach(editor => {

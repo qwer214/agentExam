@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * 用户会话数据访问层，管理登录会话令牌的存取与失效。
+ */
 @Repository
 public interface UserSessionRepository extends JpaRepository<UserSession, Long> {
     

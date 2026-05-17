@@ -6,6 +6,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 题目响应 DTO，返回题目的完整展示信息。
+ */
 @Data
 public class QuestionResponse {
     

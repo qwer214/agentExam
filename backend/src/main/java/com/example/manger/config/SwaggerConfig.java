@@ -14,6 +14,9 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
+/**
+ * OpenAPI/Swagger 文档配置，定义 API 文档信息与 JWT 安全方案。
+ */
 @Configuration
 public class SwaggerConfig {
     

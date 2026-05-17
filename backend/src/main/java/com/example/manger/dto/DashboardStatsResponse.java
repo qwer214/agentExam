@@ -4,6 +4,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 仪表盘统计响应 DTO，封装用户、角色、权限等概览数据。
+ */
 @Data
 public class DashboardStatsResponse {
     

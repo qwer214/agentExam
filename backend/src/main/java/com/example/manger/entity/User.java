@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 用户实体，映射系统用户账号、基本信息及角色关联。
+ */
 @Entity
 @Table(name = "users")
 @Data

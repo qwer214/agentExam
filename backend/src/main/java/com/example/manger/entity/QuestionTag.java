@@ -7,6 +7,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 题目标签实体，用于对题目进行分类标记。
+ */
 @Entity
 @Table(name = "question_tags")
 @Data

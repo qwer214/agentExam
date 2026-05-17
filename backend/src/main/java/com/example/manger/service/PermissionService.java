@@ -20,6 +20,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 权限管理服务，提供权限的增删改查及与角色的关联维护。
+ */
 @Service
 @RequiredArgsConstructor
 public class PermissionService {

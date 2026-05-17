@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 角色实体，映射系统角色及其关联的权限与用户。
+ */
 @Entity
 @Table(name = "roles")
 @Data

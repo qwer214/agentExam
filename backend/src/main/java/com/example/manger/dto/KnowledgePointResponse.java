@@ -5,6 +5,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 知识点响应 DTO，返回知识点树形结构信息。
+ */
 @Data
 public class KnowledgePointResponse {
     

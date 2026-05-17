@@ -12,6 +12,9 @@ import com.example.manger.util.PasswordUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 个人资料服务，处理用户资料查询、更新及密码修改。
+ */
 @Service
 @RequiredArgsConstructor
 public class ProfileService {

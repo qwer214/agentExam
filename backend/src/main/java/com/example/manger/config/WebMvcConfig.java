@@ -6,6 +6,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.io.File;
 
+/**
+ * Web MVC 配置，将本地上传目录映射为静态资源访问路径。
+ */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 

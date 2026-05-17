@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * 知识点数据访问层，提供知识点的树形结构与分页查询。
+ */
 @Repository
 public interface KnowledgePointRepository extends JpaRepository<KnowledgePoint, Long> {
     

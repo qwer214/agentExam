@@ -6,6 +6,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 用户会话实体，记录登录会话、令牌及客户端信息。
+ */
 @Entity
 @Table(name = "user_sessions")
 @Data

@@ -7,6 +7,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+/**
+ * 密码工具类，提供盐值生成、哈希加密与密码校验。
+ */
 @Component
 public class PasswordUtil {
     

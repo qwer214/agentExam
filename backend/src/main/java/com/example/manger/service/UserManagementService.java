@@ -48,6 +48,9 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 用户管理服务，提供管理员侧用户的增删改查、角色分配及 Excel 批量导入。
+ */
 @Service
 @RequiredArgsConstructor
 public class UserManagementService {

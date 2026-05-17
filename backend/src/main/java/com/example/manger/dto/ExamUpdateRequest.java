@@ -9,6 +9,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 考试更新请求 DTO，用于修改考试配置与关联试卷。
+ */
 @Data
 public class ExamUpdateRequest {
     @NotBlank(message = "考试名称不能为空")

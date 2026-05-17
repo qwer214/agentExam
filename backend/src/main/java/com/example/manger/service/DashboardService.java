@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 仪表盘统计服务，汇总用户、角色、权限等系统概览数据。
+ */
 @Service
 @RequiredArgsConstructor
 public class DashboardService {

@@ -8,6 +8,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 题目请求 DTO，用于创建或更新题目时的入参封装。
+ */
 @Data
 public class QuestionRequest {
     

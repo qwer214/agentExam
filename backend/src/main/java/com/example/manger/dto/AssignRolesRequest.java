@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.util.Set;
 
+/**
+ * 分配角色请求 DTO，指定用户需要绑定的角色集合。
+ */
 @Data
 public class AssignRolesRequest {
     

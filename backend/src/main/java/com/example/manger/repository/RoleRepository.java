@@ -11,6 +11,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * 角色数据访问层，提供角色实体的持久化与查询操作。
+ */
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
     

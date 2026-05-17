@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/**
+ * 登录请求 DTO，携带用户名、密码及验证码信息。
+ */
 @Data
 @Schema(description = "登录请求")
 public class LoginRequest {

@@ -18,6 +18,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 个人资料接口控制器，提供当前用户资料查询、修改及密码变更。
+ */
 @RestController
 @RequestMapping("/api/user")
 @RequiredArgsConstructor

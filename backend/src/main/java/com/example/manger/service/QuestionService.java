@@ -21,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 题库管理服务，负责题目的增删改查、知识点与课程关联。
+ */
 @Service
 @RequiredArgsConstructor
 public class QuestionService {

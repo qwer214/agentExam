@@ -6,6 +6,9 @@ import lombok.Data;
 
 import java.util.Set;
 
+/**
+ * 创建角色请求 DTO，用于新建系统角色。
+ */
 @Data
 public class CreateRoleRequest {
     

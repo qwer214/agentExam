@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * 权限管理接口控制器，提供权限的查询、创建、更新与删除。
+ */
 @RestController
 @RequestMapping("/api/admin/permissions")
 @RequiredArgsConstructor

@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 用户工具接口控制器，提供用户名/邮箱可用性校验及当前用户信息查询。
+ */
 @RestController
 @RequestMapping("/api/user")
 @RequiredArgsConstructor

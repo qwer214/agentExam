@@ -2,6 +2,9 @@ package com.example.manger.dto;
 
 import lombok.Data;
 
+/**
+ * 认证响应 DTO，返回登录成功后的令牌与用户信息。
+ */
 @Data
 public class AuthResponse {
     private String token;

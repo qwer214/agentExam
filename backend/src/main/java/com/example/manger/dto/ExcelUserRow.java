@@ -3,6 +3,9 @@ package com.example.manger.dto;
 import com.alibaba.excel.annotation.ExcelProperty;
 import lombok.Data;
 
+/**
+ * Excel 用户导入行 DTO，映射批量导入表格中的单行数据。
+ */
 @Data
 public class ExcelUserRow {
     @ExcelProperty("用户姓名")

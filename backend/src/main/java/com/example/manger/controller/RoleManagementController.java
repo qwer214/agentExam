@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * 角色管理接口控制器，提供角色的 CRUD 及权限分配。
+ */
 @RestController
 @RequestMapping("/api/admin/roles")
 @RequiredArgsConstructor

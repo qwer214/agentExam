@@ -10,6 +10,9 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+/**
+ * 课程教师授权信息 DTO，封装课程与教师的授权关系。
+ */
 @Schema(description = "课程教师授权信息包装类")
 public class CourseTeacherAuthDTO {
     @Schema(description = "已授权的教师列表")

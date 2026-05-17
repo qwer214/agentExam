@@ -20,6 +20,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * JWT 工具类，负责令牌生成、解析、校验及 Redis 会话管理。
+ */
 @Component
 @Slf4j
 public class JwtUtil {

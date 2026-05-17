@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
+/**
+ * AI 判题接口控制器，调用 Coze 工作流对主观题进行自动评分。
+ */
 @Tag(name = "AI判题", description = "调用Coze智能体进行AI自动判题")
 @RestController
 @RequestMapping("/api/ai")

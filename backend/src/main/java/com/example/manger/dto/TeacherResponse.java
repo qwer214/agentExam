@@ -3,6 +3,9 @@ package com.example.manger.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+/**
+ * 教师信息响应 DTO，返回教师基本资料。
+ */
 @Data
 @Schema(description = "教师信息响应DTO")
 public class TeacherResponse {

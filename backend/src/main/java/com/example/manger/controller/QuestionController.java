@@ -24,6 +24,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 题库管理接口控制器，提供题目的增删改查、导入及知识点管理。
+ */
 @RestController
 @RequestMapping("/api/questions")
 @RequiredArgsConstructor

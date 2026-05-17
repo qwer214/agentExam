@@ -21,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
 
+/**
+ * 用户认证与账户服务，负责注册、登录、登出及会话管理。
+ */
 @Service
 @RequiredArgsConstructor
 public class UserService {

@@ -7,6 +7,9 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.Properties;
 
+/**
+ * 图形验证码（Kaptcha）配置，定义验证码图片样式与生成参数。
+ */
 @Configuration
 public class KaptchaConfig {
     

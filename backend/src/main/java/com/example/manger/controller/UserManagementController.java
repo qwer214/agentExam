@@ -20,6 +20,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 管理员用户管理接口控制器，提供用户的 CRUD、角色分配与批量导入。
+ */
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor

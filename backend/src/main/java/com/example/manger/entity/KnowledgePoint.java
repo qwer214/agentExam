@@ -7,6 +7,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * 知识点实体，用于组织题库中的知识分类。
+ */
 @Entity
 @Table(name = "knowledge_points")
 @Data

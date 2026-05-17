@@ -7,6 +7,9 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 用户 DTO 转换器，在 User 实体与各类用户 DTO 之间进行映射。
+ */
 @Component
 public class UserDtoConverter {
 

@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 角色管理服务，负责角色的创建、更新、删除及权限分配。
+ */
 @Service
 @RequiredArgsConstructor
 public class RoleService {

@@ -11,6 +11,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * 题目数据访问层，提供题目的持久化、筛选与统计查询。
+ */
 @Repository
 public interface QuestionRepository extends JpaRepository<Question, Long> {
     long countByIsActiveTrue();

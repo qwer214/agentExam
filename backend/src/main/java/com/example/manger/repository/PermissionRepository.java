@@ -11,6 +11,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * 权限数据访问层，提供权限实体的持久化与查询操作。
+ */
 @Repository
 public interface PermissionRepository extends JpaRepository<Permission, Long> {
     

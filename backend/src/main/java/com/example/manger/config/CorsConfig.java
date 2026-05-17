@@ -10,6 +10,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.Arrays;
 
+/**
+ * 跨域资源共享（CORS）配置，允许前端跨域访问后端接口。
+ */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 

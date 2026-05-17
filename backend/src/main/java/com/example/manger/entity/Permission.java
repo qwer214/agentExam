@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 权限实体，映射系统权限标识及其关联的角色。
+ */
 @Entity
 @Table(name = "permissions")
 @Data

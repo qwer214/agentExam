@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * 题目实体，存储题干、题型、选项、答案及判分规则等信息。
+ */
 @Entity
 @Table(name = "questions")
 @Data

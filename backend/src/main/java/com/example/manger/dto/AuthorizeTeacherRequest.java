@@ -6,6 +6,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 授权教师请求 DTO，为课程指定授课教师。
+ */
 @Data
 @Schema(description = "授权教师请求参数")
 public class AuthorizeTeacherRequest {

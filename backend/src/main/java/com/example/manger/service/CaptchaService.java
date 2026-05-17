@@ -13,6 +13,9 @@ import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * 图形验证码服务，生成验证码图片并将答案缓存至 Redis。
+ */
 @Service
 @RequiredArgsConstructor
 public class CaptchaService {

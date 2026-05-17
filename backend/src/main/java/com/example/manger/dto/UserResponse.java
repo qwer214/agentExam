@@ -5,6 +5,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+/**
+ * 用户响应 DTO，返回用户基本信息及角色列表。
+ */
 @Data
 public class UserResponse {
     

@@ -4,6 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+/**
+ * 知识点请求 DTO，用于创建或更新知识点。
+ */
 @Data
 public class KnowledgePointRequest {
     

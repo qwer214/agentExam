@@ -6,6 +6,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 注册请求 DTO，携带新用户账号、密码及联系方式等信息。
+ */
 @Data
 @Schema(description = "注册请求")
 public class RegisterRequest {

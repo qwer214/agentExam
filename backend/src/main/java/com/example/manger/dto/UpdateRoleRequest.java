@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.util.Set;
 
+/**
+ * 更新角色请求 DTO，用于修改角色名称、编码及权限。
+ */
 @Data
 public class UpdateRoleRequest {
     

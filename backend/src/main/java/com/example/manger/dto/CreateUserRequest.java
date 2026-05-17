@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.util.Set;
 
+/**
+ * 创建用户请求 DTO，用于管理员新建用户账号。
+ */
 @Data
 public class CreateUserRequest {
     @NotBlank(message = "用户姓名不能为空")
