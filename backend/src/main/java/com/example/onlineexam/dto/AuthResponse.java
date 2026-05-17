@@ -8,6 +8,8 @@ import lombok.Data;
 @Data
 public class AuthResponse {
     private String token;
+    /** 是否勾选了「记住我」（前端据此持久化 remember_token） */
+    private Boolean rememberMe;
     private UserInfo userInfo;
     
     @Data

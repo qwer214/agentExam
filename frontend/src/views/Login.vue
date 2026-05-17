@@ -144,9 +144,18 @@ const handleLogin = async () => {
       rememberMe 
     })
     
-    // 保存token和用户信息
+    // 保存 token 和用户信息
     localStorage.setItem('token', response.data.token)
     localStorage.setItem('userInfo', JSON.stringify(response.data.userInfo))
+
+    // 记住我：持久化长期 Token，供关闭浏览器后自动恢复登录
+    if (rememberMe || response.data.rememberMe) {
+      localStorage.setItem('remember_me', 'true')
+      localStorage.setItem('remember_token', response.data.token)
+    } else {
+      localStorage.removeItem('remember_me')
+      localStorage.removeItem('remember_token')
+    }
     
     ElMessage.success('登录成功！')
     

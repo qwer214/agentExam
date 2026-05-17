@@ -250,31 +250,37 @@ const router = createRouter({
 
 // 检查登录状态的函数
 const checkAuthStatus = async () => {
-  const token = localStorage.getItem('token')
+  let token = localStorage.getItem('token')
   const rememberMe = localStorage.getItem('remember_me')
   const rememberToken = localStorage.getItem('remember_token')
-  
-  // 如果有普通token，直接返回true
-  if (token) {
-    const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
-    return { isAuthenticated: true, tokenType: 'access', role: userInfo.role }
+
+  // 无当前 token 但存在记住我凭证：恢复 token 后再校验
+  if (!token && rememberMe === 'true' && rememberToken) {
+    localStorage.setItem('token', rememberToken)
+    token = rememberToken
   }
-  
-  // 如果选择了记住我且有refreshToken，尝试自动登录
-  if (rememberMe === 'true' && rememberToken) {
+
+  if (token) {
     try {
       const response = await getUserInfo()
       if (response.code === 200) {
-        // 自动登录成功，返回true
-        return { isAuthenticated: true, tokenType: 'refresh', role: response.data.role }
+        localStorage.setItem('userInfo', JSON.stringify(response.data))
+        return {
+          isAuthenticated: true,
+          tokenType: rememberMe === 'true' && rememberToken === token ? 'remember' : 'access',
+          role: response.data.role
+        }
       }
-    } catch (error) {
-      // 自动登录失败，清除记住我相关存储
-      localStorage.removeItem('remember_token')
-      localStorage.removeItem('remember_me')
+    } catch {
+      localStorage.removeItem('token')
+      if (rememberMe === 'true') {
+        localStorage.removeItem('remember_token')
+        localStorage.removeItem('remember_me')
+      }
+      localStorage.removeItem('userInfo')
     }
   }
-  
+
   return { isAuthenticated: false, tokenType: null, role: null }
 }
 

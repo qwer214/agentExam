@@ -1,6 +1,8 @@
 package com.example.onlineexam.util;
 
 import com.example.onlineexam.context.BaseContext;
+import com.example.onlineexam.entity.UserSession;
+import com.example.onlineexam.repository.UserSessionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -11,9 +13,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -37,11 +41,17 @@ public class JwtUtil {
     @Autowired
     private StringRedisTemplate redisTemplate;
 
-    // 对外提供读取配置的简便方法（用于 Controller）
+    @Autowired
+    private UserSessionRepository userSessionRepository;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /** 普通登录有效期（秒） */
     public long getExpiration() {
         return expiration;
     }
 
+    /** 记住我登录有效期（秒） */
     public long getRememberExpiration() {
         return rememberExpiration;
     }
@@ -68,16 +78,36 @@ public class JwtUtil {
 
     public Boolean checkToken(String token) {
         log.info("checkToken token: {}", token);
-        //检验token本身
         if (!validateToken(token)) {
+            return false;
+        }
+        if (!isSessionActiveInDb(token)) {
             return false;
         }
         Map<String, Object> session = getSessionFromRedis(token);
         if (session == null) {
             return false;
         }
-        BaseContext.setCurrentId(Long.valueOf((Integer) session.get("id")));
+        Object idObj = session.get("id");
+        if (idObj instanceof Number number) {
+            BaseContext.setCurrentId(number.longValue());
+        }
         return true;
+    }
+
+    /**
+     * 校验数据库会话是否仍有效（isActive 且未过期）
+     */
+    private boolean isSessionActiveInDb(String token) {
+        Optional<UserSession> sessionOpt = userSessionRepository.findBySessionToken(token);
+        if (sessionOpt.isEmpty()) {
+            return false;
+        }
+        UserSession session = sessionOpt.get();
+        if (!Boolean.TRUE.equals(session.getIsActive())) {
+            return false;
+        }
+        return session.getExpiresAt() == null || session.getExpiresAt().isAfter(LocalDateTime.now());
     }
 
 
@@ -96,7 +126,7 @@ public class JwtUtil {
                 redisTemplate.expire(key, newTtl, TimeUnit.SECONDS);
             }
 
-            return new ObjectMapper().readValue(json,
+            return objectMapper.readValue(json,
                     new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
         } catch (Exception e) {
             log.error("Redis读取会话失败", e);
@@ -111,7 +141,7 @@ public class JwtUtil {
         log.info("storeSessionInRedis token: {}", token);
         try {
             String key = SESSION_PREFIX + token;
-            String value = new ObjectMapper().writeValueAsString(userInfo);
+            String value = objectMapper.writeValueAsString(userInfo);
             redisTemplate.opsForValue().set(key, value, ttlSeconds, TimeUnit.SECONDS);
         } catch (Exception e) {
             log.error("Redis存储会话失败", e);

@@ -47,12 +47,11 @@ spring:
           max-idle: 8
           min-idle: 0
 
-# JWT配置
+# JWT配置（expiration / rememberExpiration 单位均为秒）
 jwt:
   secret: your-secret-key-here-must-be-very-long-and-secure
-  expiration: 86400000  # 24小时
-  rememberExpiration: 2592000 # 30天
-#  refresh-expiration: 2592000000  # 30天
+  expiration: 86400        # 24小时
+  rememberExpiration: 2592000  # 30天
 
 # 验证码配置
 kaptcha:

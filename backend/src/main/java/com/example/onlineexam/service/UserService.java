@@ -19,11 +19,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
-/**
- * 用户认证与账户服务，负责注册、登录、登出及会话管理。
- */
+// 用户服务，负责用户注册、登录、登出及会话管理。
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -34,13 +37,10 @@ public class UserService {
     private final PasswordUtil passwordUtil;
     private final JwtUtil jwtUtil;
     private final RedisTemplate<String, String> redisTemplate;
-    // 注入你配置的 ObjectMapper（支持 LocalDateTime）
-    private final ObjectMapper redisObjectMapper; // 对应 RedisConfig 中的 redisObjectMapper 方法
-    private final UserDtoConverter dtoConverter; // 注入转换工具
+    private final ObjectMapper redisObjectMapper; // 将UserDTO转换为Map<String, Object>
+    private final UserDtoConverter dtoConverter; // 转换工具类
     
-    /**
-     * 用户注册
-     */
+    // 用户注册功能
     @Transactional
     public void register(RegisterRequest request) {
         // 检查用户姓名是否为空
@@ -91,13 +91,11 @@ public class UserService {
         userRepository.save(user);
     }
     
-    /**
-     * 用户登录
-     */
+    // 用户登录功能
     @Transactional
     public AuthResponse login(LoginRequest request, String ipAddress, String userAgent) {
-        // 选择过期时间
-        long ttlSeconds = Boolean.TRUE.equals(request.getRememberMe()) ? jwtUtil.getRememberExpiration() : jwtUtil.getExpiration();
+        boolean rememberMe = Boolean.TRUE.equals(request.getRememberMe());
+        long ttlSeconds = rememberMe ? jwtUtil.getRememberExpiration() : jwtUtil.getExpiration();
 
         // 验证验证码（只有在提供验证码时才验证）
         if (request.getCaptcha() != null && !request.getCaptcha().isEmpty()) {
@@ -140,14 +138,8 @@ public class UserService {
             throw new BusinessException(1006, "用户已被禁用");
         }
         
-        // 并发会话控制
-        if (request.getRememberMe()) {
-            // 记住我模式：允许多个会话
-            handleConcurrentSessions(user.getId(), false);
-        } else {
-            // 普通模式：限制会话数量
-            handleConcurrentSessions(user.getId(), true);
-        }
+        // 并发会话控制：普通模式单会话；记住我最多 3 个会话
+        handleConcurrentSessions(user.getId(), !rememberMe);
         
         // 更新最后登录时间
         user.setLastLoginTime(LocalDateTime.now());
@@ -167,12 +159,13 @@ public class UserService {
 
         // 存储会话至 Redis（使用同样的 TTL）
         jwtUtil.storeSessionInRedis(token, userStore, ttlSeconds);
-        // 保存会话信息
-        saveUserSession(user.getId(), token, token, ipAddress, userAgent, request.getRememberMe());
+        // 保存会话信息（记住我时将 token 写入 refresh_token 供前端持久化）
+        saveUserSession(user.getId(), token, rememberMe ? token : null, ipAddress, userAgent, ttlSeconds);
 
         // 构建响应
         AuthResponse response = new AuthResponse();
         response.setToken(token);
+        response.setRememberMe(rememberMe);
         
         AuthResponse.UserInfo userInfo = new AuthResponse.UserInfo();
         userInfo.setId(user.getId());
@@ -195,35 +188,43 @@ public class UserService {
     }
     
     /**
-     * 处理并发会话
+     * 处理并发会话，并同步失效 Redis 中的旧 Token
+     *
+     * @param singleSession true=普通模式仅保留即将创建的新会话；false=记住我模式最多 3 个
      */
-    private void handleConcurrentSessions(Long userId, boolean limitSessions) {
-        if (limitSessions) {
-            // 限制会话数量为1
-            userSessionRepository.deactivateAllSessionsByUserId(userId);
-        } else {
-            // 记住我模式：限制会话数量为3
-            LocalDateTime now = LocalDateTime.now();
-            var activeSessions = userSessionRepository.findActiveSessionsByUserId(userId, now);
-            
-            if (activeSessions.size() >= 3) {
-                // 删除最旧的会话
-                UserSession oldestSession = activeSessions.stream()
-                        .min((s1, s2) -> s1.getCreateTime().compareTo(s2.getCreateTime()))
-                        .orElse(null);
-                
-                if (oldestSession != null) {
-                    oldestSession.setIsActive(false);
-                    userSessionRepository.save(oldestSession);
-                }
-            }
+    private void handleConcurrentSessions(Long userId, boolean singleSession) {
+        LocalDateTime now = LocalDateTime.now();
+        List<UserSession> activeSessions = userSessionRepository.findActiveSessionsByUserId(userId, now);
+
+        if (singleSession) {
+            invalidateSessions(activeSessions);
+            return;
+        }
+
+        if (activeSessions.size() >= 3) {
+            activeSessions.stream()
+                    .min(Comparator.comparing(UserSession::getCreateTime))
+                    .ifPresent(this::invalidateSession);
         }
     }
-    
+
+    private void invalidateSessions(List<UserSession> sessions) {
+        for (UserSession session : sessions) {
+            invalidateSession(session);
+        }
+    }
+
+    private void invalidateSession(UserSession session) {
+        jwtUtil.inValidate(session.getSessionToken());
+        session.setIsActive(false);
+        userSessionRepository.save(session);
+    }
+
     /**
-     * 保存用户会话
+     * 保存用户会话，expiresAt 与 JWT/Redis TTL 保持一致（秒）
      */
-    private void saveUserSession(Long userId, String token, String refreshToken, String ipAddress, String userAgent, boolean rememberMe) {
+    private void saveUserSession(Long userId, String token, String refreshToken,
+                                 String ipAddress, String userAgent, long ttlSeconds) {
         UserSession session = new UserSession();
         session.setUserId(userId);
         session.setSessionToken(token);
@@ -231,14 +232,7 @@ public class UserService {
         session.setIpAddress(ipAddress);
         session.setUserAgent(userAgent);
         session.setIsActive(true);
-        
-        // 设置过期时间
-        if (rememberMe) {
-            session.setExpiresAt(LocalDateTime.now().plusDays(30));
-        } else {
-            session.setExpiresAt(LocalDateTime.now().plusHours(24));
-        }
-        
+        session.setExpiresAt(LocalDateTime.now().plusSeconds(ttlSeconds));
         userSessionRepository.save(session);
     }
     
