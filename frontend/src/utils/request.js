@@ -34,8 +34,9 @@ request.interceptors.response.use(
     if (data.code === 200) {
       return data
     } else {
-      // 显示具体的错误信息
-      ElMessage.error(data.message || '请求失败')
+      if (!response.config?.skipGlobalError) {
+        ElMessage.error(data.message || '请求失败')
+      }
       return Promise.reject(new Error(data.message || '请求失败'))
     }
   },
@@ -44,7 +45,9 @@ request.interceptors.response.use(
     if (error.response?.status === 400) {
       const errorData = error.response.data
       if (errorData && errorData.message) {
-        ElMessage.error(errorData.message)
+        if (!error.config?.skipGlobalError) {
+          ElMessage.error(errorData.message)
+        }
         return Promise.reject(new Error(errorData.message))
       }
     }

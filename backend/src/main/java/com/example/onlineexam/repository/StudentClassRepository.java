@@ -55,6 +55,11 @@ public interface StudentClassRepository extends JpaRepository<StudentClass, Long
      * 统计班级学生数量
      */
     long countByClassIdAndIsActiveTrue(Long classId);
+
+    /**
+     * 统计班级关联记录总数（含已停用，用于删除前校验）
+     */
+    long countByClassId(Long classId);
     
     /**
      * 统计学生加入的班级数量

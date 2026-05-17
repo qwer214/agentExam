@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -83,4 +84,16 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
      * 根据班级ID列表统计学生数量
      */
     long countByClassIdInAndIsActiveTrue(List<Long> classIds);
+
+    /**
+     * 统计 users 表中 class_id 指向该班级的用户数
+     */
+    long countByClassId(Long classId);
+
+    /**
+     * 删除班级前清除用户表上的班级引用（无 FK，仅冗余字段）
+     */
+    @Modifying
+    @Query("UPDATE User u SET u.classId = null WHERE u.classId = :classId")
+    void clearClassIdByClassId(@Param("classId") Long classId);
 }

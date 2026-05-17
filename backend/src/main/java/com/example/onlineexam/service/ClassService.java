@@ -7,7 +7,9 @@ import com.example.onlineexam.entity.Class;
 import com.example.onlineexam.entity.User;
 import com.example.onlineexam.exception.BusinessException;
 import com.example.onlineexam.exception.ErrorCode;
+import com.example.onlineexam.repository.ClassCourseRepository;
 import com.example.onlineexam.repository.ClassRepository;
+import com.example.onlineexam.repository.ExamRepository;
 import com.example.onlineexam.repository.MajorRepository;
 import com.example.onlineexam.repository.UserRepository;
 import com.example.onlineexam.repository.StudentClassRepository;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -35,6 +38,8 @@ public class ClassService {
     private final MajorRepository majorRepository;
     private final UserRepository userRepository;
     private final StudentClassRepository studentClassRepository;
+    private final ClassCourseRepository classCourseRepository;
+    private final ExamRepository examRepository;
     
     /**
      * 创建班级
@@ -105,31 +110,90 @@ public class ClassService {
     }
     
     /**
-     * 删除班级
+     * 物理删除班级（删除前校验外键关联）
      */
     @Transactional
     public void deleteClass(Long id) {
         Class classEntity = classRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CLASS_NOT_FOUND, "班级不存在"));
-        
-        classEntity.setIsActive(false);
-        classEntity.setUpdatedAt(LocalDateTime.now());
-        classRepository.save(classEntity);
+        assertClassDeletable(classEntity);
+        performPhysicalDelete(classEntity.getId());
     }
     
     /**
-     * 批量删除班级
+     * 批量物理删除班级
      */
     @Transactional
     public void batchDeleteClasses(List<Long> ids) {
-        List<Class> classes = classRepository.findAllById(ids);
-        
-        for (Class classEntity : classes) {
-            classEntity.setIsActive(false);
-            classEntity.setUpdatedAt(LocalDateTime.now());
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "请选择要删除的班级");
         }
-        
-        classRepository.saveAll(classes);
+        List<Class> classes = classRepository.findAllById(ids);
+        if (classes.size() != ids.size()) {
+            throw new BusinessException(ErrorCode.CLASS_NOT_FOUND, "部分班级不存在");
+        }
+        List<String> blockReasons = new ArrayList<>();
+        for (Class classEntity : classes) {
+            String reason = collectDeleteBlockReason(classEntity);
+            if (reason != null) {
+                blockReasons.add(reason);
+            }
+        }
+        if (!blockReasons.isEmpty()) {
+            throw new BusinessException(ErrorCode.CLASS_DELETE_BLOCKED,
+                    "无法删除所选班级：\n" + String.join("\n", blockReasons));
+        }
+        for (Long id : ids) {
+            performPhysicalDelete(id);
+        }
+    }
+
+    /**
+     * 校验班级是否可物理删除，不可删除时抛出业务异常
+     */
+    private void assertClassDeletable(Class classEntity) {
+        String reason = collectDeleteBlockReason(classEntity);
+        if (reason != null) {
+            throw new BusinessException(ErrorCode.CLASS_DELETE_BLOCKED, reason);
+        }
+    }
+
+    /**
+     * 收集阻止删除的原因；可删除时返回 null
+     */
+    private String collectDeleteBlockReason(Class classEntity) {
+        Long classId = classEntity.getId();
+        List<String> items = new ArrayList<>();
+
+        long studentAssocCount = studentClassRepository.countByClassId(classId);
+        if (studentAssocCount > 0) {
+            items.add(String.format("仍有 %d 名学生关联此班级，请先将学生移出班级", studentAssocCount));
+        }
+
+        long courseAssocCount = classCourseRepository.countByClassId(classId);
+        if (courseAssocCount > 0) {
+            items.add(String.format("仍有 %d 条班级-课程关联，请先在班级管理中解除课程关联", courseAssocCount));
+        }
+
+        long examCount = examRepository.countByClassId(classId);
+        if (examCount > 0) {
+            items.add(String.format("仍有 %d 场考试关联此班级，请先删除或调整相关考试", examCount));
+        }
+
+        if (items.isEmpty()) {
+            return null;
+        }
+        return String.format("无法删除班级「%s」：%s",
+                classEntity.getClassName(),
+                String.join("；", items));
+    }
+
+    /**
+     * 执行物理删除（调用前须已通过关联校验）
+     */
+    private void performPhysicalDelete(Long classId) {
+        userRepository.clearClassIdByClassId(classId);
+        classRepository.deleteById(classId);
     }
     
     /**

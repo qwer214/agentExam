@@ -21,6 +21,7 @@
           placeholder="选择班级"
           style="width: 200px; margin-right: 10px;"
           clearable
+          @change="handleClassFilterChange"
         >
           <el-option
             v-for="classItem in classOptions"
@@ -70,19 +71,28 @@
       >
         <el-table-column type="selection" width="55" />
         <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="name" label="姓名" width="100">
+          <template #default="{ row }">
+            {{ row.name || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="username" label="用户名" width="120" />
         <el-table-column prop="email" label="邮箱" min-width="180" />
         <el-table-column prop="phone" label="手机号" width="120" />
+        <el-table-column prop="grade" label="年级" width="90">
+          <template #default="{ row }">
+            {{ row.grade || '—' }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="majorName" label="专业" width="120">
+          <template #default="{ row }">
+            {{ row.majorName || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="className" label="所属班级" width="150">
           <template #default="{ row }">
             <el-tag v-if="row.className" type="success">{{ row.className }}</el-tag>
             <el-tag v-else type="info">未分配</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="majorName" label="专业" width="120" />
-        <el-table-column prop="createdAt" label="注册时间" width="180">
-          <template #default="{ row }">
-            {{ formatDate(row.createdAt) }}
           </template>
         </el-table-column>
         <el-table-column prop="isActive" label="状态" width="80">
@@ -237,15 +247,21 @@ const loadStudentList = async () => {
   }
 }
 
-// 加载班级选项（教师端需列出全部班级用于筛选/分配；/api/classes/page 仅返回「当前用户为班主任」的班级，常为空）
+// 加载班级选项（教师端仅列出当前教师担任班主任的班级）
 const loadClassOptions = async () => {
   try {
-    const response = await classApi.getAllClasses()
+    const response = await classApi.getClasses()
     classOptions.value = Array.isArray(response.data) ? response.data : []
   } catch (error) {
     console.error('Load class options error:', error)
     ElMessage.error('获取班级列表失败')
   }
+}
+
+// 切换班级筛选时立即刷新列表
+const handleClassFilterChange = () => {
+  pagination.page = 1
+  loadStudentList()
 }
 
 // 重置搜索
@@ -389,11 +405,6 @@ const handleBatchRemoveFromClass = async () => {
   }
 }
 
-// 格式化日期
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleString('zh-CN')
-}
 </script>
 
 <style scoped>

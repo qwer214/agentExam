@@ -45,10 +45,6 @@
           <el-icon><TrendCharts /></el-icon>
           <span>批改试卷</span>
         </el-menu-item>
-        <el-menu-item index="monitoring">
-          <el-icon><View /></el-icon>
-          <span>监考中心</span>
-        </el-menu-item>
         <el-menu-item index="settings">
           <el-icon><Setting /></el-icon>
           <span>系统设置</span>
@@ -104,7 +100,6 @@ import {
   List,
   User,
   TrendCharts,
-  View,
   Setting,
   ArrowDown
 } from '@element-plus/icons-vue'
@@ -136,7 +131,6 @@ const currentPageTitle = computed(() => {
     'exam-grouping': '组卷管理',
     'exam-management': '考试管理',
     'score-analysis': '批改试卷',
-    'monitoring': '监考中心',
     'settings': '系统设置'
   }
   return titleMap[activeMenu.value] || '仪表盘'
@@ -187,8 +181,7 @@ const handleMenuSelect = (index) => {
     'exam-grouping': '/teacher/exam-grouping',
     'exam-management': '/teacher/exam-management',
     'score-analysis': '/teacher/score-analysis',
-    'monitoring': '/teacher/monitoring',
-    'settings': '/teacher/settings'
+    'settings': '/teacher/personal-settings'
   }
   
   const targetRoute = routeMap[index]

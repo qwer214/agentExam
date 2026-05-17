@@ -1,12 +1,12 @@
 package com.example.onlineexam.service;
 
-import com.example.onlineexam.common.ApiResponse;
 import com.example.onlineexam.dto.PageResponse;
 import com.example.onlineexam.dto.MajorRequest;
 import com.example.onlineexam.dto.MajorResponse;
 import com.example.onlineexam.entity.Major;
 import com.example.onlineexam.exception.BusinessException;
 import com.example.onlineexam.exception.ErrorCode;
+import com.example.onlineexam.repository.ClassRepository;
 import com.example.onlineexam.repository.MajorRepository;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,6 +31,9 @@ public class MajorService {
     
     @Autowired
     private MajorRepository majorRepository;
+
+    @Autowired
+    private ClassRepository classRepository;
     
     /**
      * 创建专业
@@ -71,27 +75,54 @@ public class MajorService {
     }
     
     /**
-     * 删除专业
+     * 物理删除专业（删除前校验外键关联）
      */
     public void deleteMajor(Long id) {
         Major major = majorRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MAJOR_NOT_FOUND, "专业不存在"));
-        
-        major.setIsActive(false);
-        major.setUpdatedAt(LocalDateTime.now());
-        majorRepository.save(major);
+        assertMajorDeletable(major);
+        majorRepository.deleteById(id);
     }
     
     /**
-     * 批量删除专业
+     * 批量物理删除专业
      */
     public void batchDeleteMajors(List<Long> ids) {
-        List<Major> majors = majorRepository.findAllById(ids);
-        for (Major major : majors) {
-            major.setIsActive(false);
-            major.setUpdatedAt(LocalDateTime.now());
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "请选择要删除的专业");
         }
-        majorRepository.saveAll(majors);
+        List<Major> majors = majorRepository.findAllById(ids);
+        if (majors.size() != ids.size()) {
+            throw new BusinessException(ErrorCode.MAJOR_NOT_FOUND, "部分专业不存在");
+        }
+        List<String> blockReasons = new ArrayList<>();
+        for (Major major : majors) {
+            String reason = collectDeleteBlockReason(major);
+            if (reason != null) {
+                blockReasons.add(reason);
+            }
+        }
+        if (!blockReasons.isEmpty()) {
+            throw new BusinessException(ErrorCode.MAJOR_DELETE_BLOCKED,
+                    "无法删除所选专业：\n" + String.join("\n", blockReasons));
+        }
+        majorRepository.deleteAllById(ids);
+    }
+
+    private void assertMajorDeletable(Major major) {
+        String reason = collectDeleteBlockReason(major);
+        if (reason != null) {
+            throw new BusinessException(ErrorCode.MAJOR_DELETE_BLOCKED, reason);
+        }
+    }
+
+    private String collectDeleteBlockReason(Major major) {
+        long classCount = classRepository.countByMajorId(major.getId());
+        if (classCount <= 0) {
+            return null;
+        }
+        return String.format("无法删除专业「%s」：仍有 %d 个班级关联此专业，请先删除或调整相关班级",
+                major.getMajorName(), classCount);
     }
     
     /**

@@ -46,18 +46,6 @@
 
           <el-row :gutter="20">
             <el-col :span="12">
-              <el-form-item label="班级" prop="classId">
-                <el-select v-model="createFormManual.classId" placeholder="请选择班级" clearable>
-                  <el-option
-                    v-for="classItem in classList"
-                    :key="classItem.id"
-                    :label="classItem.className"
-                    :value="classItem.id"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
               <el-form-item label="考试时长" prop="durationMinutes">
                 <el-input-number
                   v-model="createFormManual.durationMinutes"
@@ -99,26 +87,26 @@
             <div class="filter-panel">
               <div class="filter-section">
                 <h4>题型</h4>
-                <el-checkbox-group v-model="filterForm.batchTypes">
-                  <el-checkbox 
-                    v-for="(label, key) in questionTypes" 
-                    :key="key" 
-                    :label="key"
+                <el-checkbox-group v-model="filterForm.batchTypes" @change="handleFilterChange">
+                  <el-checkbox
+                    v-for="item in questionTypeOptions"
+                    :key="item.value"
+                    :value="item.value"
                   >
-                    {{ label.label }}
+                    {{ item.label }}
                   </el-checkbox>
                 </el-checkbox-group>
               </div>
               
               <div class="filter-section">
                 <h4>难度</h4>
-                <el-checkbox-group v-model="filterForm.batchDifficulties">
-                  <el-checkbox 
-                    v-for="(label, key) in difficulties" 
-                    :key="key" 
-                    :label="key"
+                <el-checkbox-group v-model="filterForm.batchDifficulties" @change="handleFilterChange">
+                  <el-checkbox
+                    v-for="item in difficultyOptions"
+                    :key="item.value"
+                    :value="item.value"
                   >
-                    {{ label.label }}
+                    {{ item.label }}
                   </el-checkbox>
                 </el-checkbox-group>
               </div>
@@ -152,9 +140,9 @@
                   @selection-change="handleSelectionChange"
                 >
                   <el-table-column prop="id" label="题目ID" width="80" align="center" />
-                  <el-table-column prop="questionType" label="题型" width="100" align="center">
+                  <el-table-column prop="type" label="题型" width="100" align="center">
                     <template #default="{ row }">
-                      {{ getQuestionTypeLabel(row.questionType) }}
+                      {{ getQuestionTypeLabel(row.type) }}
                     </template>
                   </el-table-column>
                   <el-table-column prop="difficulty" label="难度" width="80" align="center">
@@ -202,9 +190,9 @@
                 >
                   <el-table-column type="index" label="序号" width="60" align="center" />
                   <el-table-column prop="title" label="题目标题" min-width="200" show-overflow-tooltip />
-                  <el-table-column prop="questionType" label="题型" width="100" align="center">
+                  <el-table-column prop="type" label="题型" width="100" align="center">
                     <template #default="{ row }">
-                      {{ getQuestionTypeLabel(row.questionType) }}
+                      {{ getQuestionTypeLabel(row.type) }}
                     </template>
                   </el-table-column>
                   <el-table-column label="分值" width="100" align="center">
@@ -276,13 +264,12 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
-import { paperApi, classApi, courseApi } from '@/api/admin'
+import { paperApi, courseApi } from '@/api/admin'
 import { getQuestionsForManual } from '@/api/admin'
 
 const router = useRouter()
 
 // 响应式数据
-const classList = ref([])
 const courseList = ref([])
 
 // 手动组卷加载状态
@@ -293,7 +280,6 @@ const createFormManual = reactive({
   paperName: '',
   description: '',
   courseId: null,
-  classId: null,
   durationMinutes: 120,
   totalPoints: 100
 })
@@ -340,15 +326,19 @@ const manualCreateFormRef = ref(null)
 // 错误信息
 const manualCreateError = ref('')
 
-// 题型配置
-const questionTypes = {
-  'SINGLE_CHOICE': { label: '单选题' },
-  'MULTIPLE_CHOICE': { label: '多选题' },
-  'TRUE_FALSE': { label: '判断题' },
-  'FILL_BLANK': { label: '填空题' },
-  'SUBJECTIVE': { label: '主观题' },
-  'PROGRAMMING': { label: '程序题' }
-}
+// 题型配置（Element Plus 2.6+ 复选框组需使用 value 属性）
+const questionTypeOptions = [
+  { value: 'SINGLE_CHOICE', label: '单选题' },
+  { value: 'MULTIPLE_CHOICE', label: '多选题' },
+  { value: 'TRUE_FALSE', label: '判断题' },
+  { value: 'FILL_BLANK', label: '填空题' },
+  { value: 'SUBJECTIVE', label: '主观题' },
+  { value: 'PROGRAMMING', label: '程序题' }
+]
+
+const questionTypes = Object.fromEntries(
+  questionTypeOptions.map(item => [item.value, { label: item.label }])
+)
 
 // 题型顺序（与后端保持一致）
 const questionTypeOrder = [
@@ -361,24 +351,17 @@ const questionTypeOrder = [
 ]
 
 // 难度配置
-const difficulties = {
-  'EASY': { label: '简单' },
-  'MEDIUM': { label: '中等' },
-  'HARD': { label: '困难' }
-}
+const difficultyOptions = [
+  { value: 'EASY', label: '简单' },
+  { value: 'MEDIUM', label: '中等' },
+  { value: 'HARD', label: '困难' }
+]
+
+const difficulties = Object.fromEntries(
+  difficultyOptions.map(item => [item.value, { label: item.label }])
+)
 
 // 方法
-const loadClassList = async () => {
-  try {
-    const response = await classApi.getClassesWithPagination(1, 1000, '', null, null, '')
-    if (response.code === 200) {
-      classList.value = response.data.content || []
-    }
-  } catch (error) {
-    console.error('Load class list error:', error)
-  }
-}
-
 const loadCourseList = async () => {
   try {
     const response = await courseApi.getCoursesWithPagination(1, 1000, '')
@@ -405,7 +388,6 @@ const resetManualCreateForm = () => {
   createFormManual.paperName = ''
   createFormManual.description = ''
   createFormManual.courseId = null
-  createFormManual.classId = null
   createFormManual.durationMinutes = 120
   createFormManual.totalPoints = 100
   manualCreateError.value = ''
@@ -441,20 +423,26 @@ const handleCourseChange = async (courseId) => {
 
 const loadOptionalQuestions = async () => {
   if (!createFormManual.courseId) return
+
+  if (filterForm.batchTypes.length === 0 || filterForm.batchDifficulties.length === 0) {
+    optionalQuestions.value = []
+    optionalPagination.total = 0
+    return
+  }
   
   optionalLoading.value = true
   try {
     const params = {
       courseId: createFormManual.courseId,
-      type: null,
-      difficulty: null,
       batchTypes: filterForm.batchTypes.join(','),
       batchDifficulties: filterForm.batchDifficulties.join(','),
-      keyword: filterForm.keyword,
       page: optionalPagination.page,
       size: optionalPagination.size,
       sortBy: 'createdAt',
       sortDir: 'DESC'
+    }
+    if (filterForm.keyword?.trim()) {
+      params.keyword = filterForm.keyword.trim()
     }
     
     const response = await getQuestionsForManual(params)
@@ -473,7 +461,30 @@ const loadOptionalQuestions = async () => {
   }
 }
 
+const handleFilterChange = () => {
+  if (!createFormManual.courseId) {
+    ElMessage.warning('请先选择课程')
+    return
+  }
+  if (filterForm.batchTypes.length === 0 || filterForm.batchDifficulties.length === 0) {
+    ElMessage.warning('请至少选择一种题型和一种难度')
+    optionalQuestions.value = []
+    optionalPagination.total = 0
+    return
+  }
+  optionalPagination.page = 1
+  loadOptionalQuestions()
+}
+
 const handleSearchQuestions = async () => {
+  if (!createFormManual.courseId) {
+    ElMessage.warning('请先选择课程')
+    return
+  }
+  if (filterForm.batchTypes.length === 0 || filterForm.batchDifficulties.length === 0) {
+    ElMessage.warning('请至少选择一种题型和一种难度')
+    return
+  }
   // 防抖处理
   if (searchTimer) {
     clearTimeout(searchTimer)
@@ -514,7 +525,7 @@ const addToSelected = (question) => {
   const newQuestion = {
     id: question.id,
     title: question.title,
-    questionType: question.questionType,
+    questionType: question.type,
     difficulty: question.difficulty,
     points: 5, // 默认分值
     order: selectedQuestions.value.length + 1 // 默认顺序
@@ -615,7 +626,6 @@ const submitManualCreate = async () => {
       paperName: createFormManual.paperName,
       description: createFormManual.description,
       courseId: createFormManual.courseId,
-      classId: createFormManual.classId,
       durationMinutes: createFormManual.durationMinutes,
       totalPoints: createFormManual.totalPoints,
       questions: selectedQuestions.value.map(item => ({
@@ -657,7 +667,6 @@ const tableRowClassName = ({ row }) => {
 
 // 生命周期
 onMounted(() => {
-  loadClassList()
   loadCourseList()
   resetManualCreateForm()
 })

@@ -16,8 +16,6 @@ public class PaperResponse {
     private String paperCode;
     private String paperName;
     private String description;
-    private Long classId;
-    private String className;
     private Long courseId;
     private String courseName;
     private String courseCode;

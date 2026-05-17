@@ -147,7 +147,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
-import { login } from '@/api/auth'
+import { login } from '@/api/user'
 
 const swaggerUrl = 'http://localhost:8080/swagger-ui.html'
 const loading = ref(false)

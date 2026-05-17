@@ -81,24 +81,6 @@ const routes = [
         component: () => import('../views/admin/AdminUsageDoc.vue'),
         meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
       },
-      // {
-      //   path: 'roles',
-      //   name: 'RoleManagement',
-      //   component: RoleManagement,
-      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      // },
-      // {
-      //   path: 'permissions',
-      //   name: 'PermissionManagement',
-      //   component: PermissionManagement,
-      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      // },
-      // {
-      //   path: 'menus',
-      //   name: 'MenuManagement',
-      //   component: MenuManagement,
-      //   meta: { requiresAuth: true, role: 'SUPER_ADMIN' }
-      // },
       {
         path: 'ip-access',
         name: 'IpAccessManagement',

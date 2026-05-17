@@ -161,27 +161,9 @@ const handleLogin = async () => {
   }
 }
 
-// 检查是否有保存的登录信息（简化版本，主要让路由守卫处理）
-const checkSavedLoginInfo = () => {
-  // 这里不再自动跳转，让路由守卫来处理
-  // 如果需要，可以在这里添加一些初始化逻辑
-  
-  // 添加一些调试信息
-  const token = localStorage.getItem('token')
-  const rememberMe = localStorage.getItem('remember_me')
-  const rememberToken = localStorage.getItem('remember_token')
-  
-  console.log('当前登录状态:', {
-    hasToken: !!token,
-    hasRememberMe: rememberMe === 'true',
-    hasRememberToken: !!rememberToken
-  })
-}
-
-// 页面加载时获取验证码和检查登录状态
+// 页面加载时获取验证码
 onMounted(() => {
   refreshCaptcha()
-  checkSavedLoginInfo()
 })
 </script>
 

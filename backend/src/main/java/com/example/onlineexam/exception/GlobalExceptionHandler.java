@@ -112,8 +112,17 @@ public class GlobalExceptionHandler {
         log.warn("数据库约束异常: {}", e.getMessage());
 
         String message = "数据约束冲突，请检查输入内容";
-        if (e.getMessage() != null && e.getMessage().contains("classes.uk_grade_major_class")) {
+        String raw = e.getMessage() != null ? e.getMessage() : "";
+        if (raw.contains("classes.uk_grade_major_class")) {
             message = "同一年级下该专业的班级序号已存在";
+        } else if (raw.contains("student_classes") && raw.contains("class_id")) {
+            message = "无法删除班级：仍有学生关联此班级，请先将学生移出班级";
+        } else if (raw.contains("class_courses") && raw.contains("class_id")) {
+            message = "无法删除班级：仍有关联课程，请先在班级管理中解除课程关联";
+        } else if (raw.contains("exams") && raw.contains("class_id")) {
+            message = "无法删除班级：仍有考试关联此班级，请先删除或调整相关考试";
+        } else if (raw.contains("classes") && raw.contains("major_id")) {
+            message = "无法删除专业：仍有班级关联此专业，请先删除或调整相关班级";
         }
 
         ApiResponse<Void> response = ApiResponse.error(400, message);

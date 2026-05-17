@@ -62,14 +62,19 @@
         <el-table-column prop="name" label="用户姓名" />
         <el-table-column prop="username" label="用户名" />
         <el-table-column prop="email" label="邮箱" width="180" />
-        <el-table-column prop="isActive" label="状态" width="100">
+        <el-table-column prop="phone" label="手机号" width="130">
+          <template #default="scope">
+            {{ scope.row.phone || '—' }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="isActive" label="状态" width="70">
           <template #default="scope">
             <el-tag :type="scope.row.isActive ? 'success' : 'danger'">
               {{ scope.row.isActive ? '启用' : '禁用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="roles" label="角色" width="200">
+        <el-table-column prop="roles" label="角色" width="110">
           <template #default="scope">
             <el-tag v-for="role in scope.row.roles" :key="role.id" size="small" style="margin-right: 5px;">
               {{ role.roleName }}
@@ -112,6 +117,9 @@
         </el-form-item>
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="userForm.email" placeholder="请输入邮箱" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input v-model="userForm.phone" placeholder="请输入手机号（选填）" maxlength="11" />
         </el-form-item>
         <el-form-item label="角色" prop="roleIds">
           <el-select v-model="userForm.roleIds" multiple placeholder="请选择角色" style="width: 100%;">
@@ -248,9 +256,11 @@ const searchForm = reactive({
 })
 
 const userForm = reactive({
+  name: '',
   username: '',
   password: '',
   email: '',
+  phone: '',
   roleIds: []
 })
 
@@ -292,6 +302,20 @@ const userFormRules = {
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ],
+  phone: [
+    {
+      validator: (rule, value, callback) => {
+        if (!value || !String(value).trim()) {
+          callback()
+        } else if (!/^1[3-9]\d{9}$/.test(String(value).trim())) {
+          callback(new Error('请输入正确的手机号格式'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
   ]
 }
 
@@ -369,6 +393,7 @@ const editUser = (user) => {
   userForm.username = user.username
   userForm.password = ''
   userForm.email = user.email
+  userForm.phone = user.phone || ''
   userForm.roleIds = user.roles.map(role => role.id)
   showCreateDialog.value = true
 }
@@ -459,9 +484,11 @@ const handleShowCreateDialog = () => {
 // 重置表单
 const resetForm = () => {
   editingUser.value = null
+  userForm.name = ''
   userForm.username = ''
   userForm.password = ''
   userForm.email = ''
+  userForm.phone = ''
   userForm.roleIds = []
   userFormRef.value?.resetFields()
 }

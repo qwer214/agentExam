@@ -34,19 +34,6 @@
             <el-icon><Document /></el-icon>
             <span>流程说明</span>
           </el-menu-item>
-          
-          <!-- <el-menu-item index="/admin/roles">
-            <el-icon><UserFilled /></el-icon>
-            <span>角色管理</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/permissions">
-            <el-icon><Lock /></el-icon>
-            <span>权限管理</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/menus">
-            <el-icon><Menu /></el-icon>
-            <span>菜单管理</span>
-          </el-menu-item> -->
           <el-menu-item index="/admin/ip-access" :route="{ path: '/admin/ip-access' }">
             <el-icon><Monitor /></el-icon>
             <span>考试 IP 访问</span>
@@ -98,7 +85,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { House, User, UserFilled, Lock, Menu, Monitor, ArrowDown, Setting, Document } from '@element-plus/icons-vue'
+import { House, User, Monitor, ArrowDown, Setting, Document, School, Reading } from '@element-plus/icons-vue'
 import { getUserInfo } from '@/api/user'
 
 const router = useRouter()
@@ -116,9 +103,6 @@ const getCurrentPageTitle = () => {
     '/admin/major-management': '专业管理',
     '/admin/class-management': '班级管理',
     '/admin/usage-doc': '流程说明',
-    // '/admin/roles': '角色管理',
-    // '/admin/permissions': '权限管理',
-    // '/admin/menus': '菜单管理',
     '/admin/ip-access': '考试 IP 访问',
     '/admin/settings': '个人设置',
   }

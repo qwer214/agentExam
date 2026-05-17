@@ -21,11 +21,6 @@ public class ErrorCode {
     public static final int PASSWORD_BLANK = 1013;
     public static final int ROLE_BLANK = 1014;
     
-    // 货物相关错误码 (2000-2999)
-    public static final int GOODS_CODE_EXISTS = 2001;
-    public static final int GOODS_NOT_FOUND = 2002;
-    public static final int GOODS_CODE_USED = 2003;
-    
     // 权限相关错误码 (3000-3999)
     public static final int PERMISSION_DENIED = 3001;
     public static final int ROLE_NOT_FOUND = 3002;
@@ -60,10 +55,14 @@ public class ErrorCode {
     public static final int CLASS_FULL = 8003;
     public static final int STUDENT_ALREADY_IN_CLASS = 8004;
     public static final int STUDENT_NOT_IN_CLASS = 8005;
+    /** 班级仍有关联数据，无法物理删除 */
+    public static final int CLASS_DELETE_BLOCKED = 8006;
     
     // 专业相关错误码 (9000-9999)
     public static final int MAJOR_NOT_FOUND = 9001;
     public static final int MAJOR_CODE_EXISTS = 9002;
+    /** 专业仍有关联数据，无法物理删除 */
+    public static final int MAJOR_DELETE_BLOCKED = 9003;
     
     // 班级课程关联相关错误码 (10000-10999)
     public static final int CLASS_COURSE_NOT_FOUND = 10001;

@@ -87,6 +87,11 @@ public interface ClassRepository extends JpaRepository<Class, Long> {
      * 统计专业下的班级数量
      */
     long countByMajorIdAndIsActiveTrue(Long majorId);
+
+    /**
+     * 统计专业下的班级总数（含已停用，用于删除专业前校验）
+     */
+    long countByMajorId(Long majorId);
     
     /**
      * 统计年级下的班级数量

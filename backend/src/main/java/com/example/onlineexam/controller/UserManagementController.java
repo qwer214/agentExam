@@ -10,8 +10,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import com.example.onlineexam.context.BaseContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -281,14 +283,27 @@ public class UserManagementController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long classId,
-            @RequestParam(required = false) String status) {
+            @RequestParam(required = false) String status,
+            Authentication authentication) {
         try {
+            Long teacherId = isAdmin(authentication) ? null : BaseContext.getCurrentId();
             PageResponse<UserResponse> response = userManagementService.getStudentsWithPagination(
-                    page, size, keyword, classId, status);
+                    page, size, keyword, classId, status, teacherId);
             return ApiResponse.success("获取学生列表成功", response);
         } catch (Exception e) {
             return ApiResponse.error(e.getMessage());
         }
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> {
+                    String auth = a.getAuthority();
+                    return "ROLE_SUPER_ADMIN".equals(auth) || "ROLE_ADMIN".equals(auth);
+                });
     }
     
     /**

@@ -577,7 +577,7 @@ const handleEdit = (row) => {
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除班级"${row.className}"吗？`,
+      `确定要永久删除班级「${row.className}」吗？删除后数据库中将不再保留该班级记录，且不可恢复。`,
       '确认删除',
       {
         confirmButtonText: '确定',
@@ -586,14 +586,18 @@ const handleDelete = async (row) => {
       }
     )
     
-    const response = await classApi.deleteClass(row.id)
-    // response.data 直接就是操作结果
+    await classApi.deleteClass(row.id)
     ElMessage.success('删除成功')
     loadClassList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Delete class error:', error)
-      ElMessage.error('删除失败')
+      const msg = (error.message || '删除失败，请稍后重试').replace(/\n/g, '<br/>')
+      await ElMessageBox.alert(msg, '无法删除班级', {
+        type: 'error',
+        confirmButtonText: '知道了',
+        dangerouslyUseHTMLString: true
+      })
     }
   }
 }
@@ -602,7 +606,7 @@ const handleDelete = async (row) => {
 const handleBatchDelete = async () => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除选中的 ${selectedClasses.value.length} 个班级吗？`,
+      `确定要永久删除选中的 ${selectedClasses.value.length} 个班级吗？此操作不可恢复。`,
       '确认批量删除',
       {
         confirmButtonText: '确定',
@@ -612,14 +616,18 @@ const handleBatchDelete = async () => {
     )
     
     const ids = selectedClasses.value.map(item => item.id)
-    const response = await classApi.batchDeleteClasses(ids)
-    // response.data 直接就是操作结果
+    await classApi.batchDeleteClasses(ids)
     ElMessage.success('批量删除成功')
     loadClassList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Batch delete classes error:', error)
-      ElMessage.error('批量删除失败')
+      const msg = (error.message || '批量删除失败，请稍后重试').replace(/\n/g, '<br/>')
+      await ElMessageBox.alert(msg, '无法删除班级', {
+        type: 'error',
+        confirmButtonText: '知道了',
+        dangerouslyUseHTMLString: true
+      })
     }
   }
 }

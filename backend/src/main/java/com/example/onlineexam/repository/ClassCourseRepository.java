@@ -70,10 +70,15 @@ public interface ClassCourseRepository extends JpaRepository<ClassCourse, Long> 
                                    Pageable pageable);
     
     /**
-     * 根据班级ID统计课程数量
+     * 根据班级ID统计启用中的课程数量
      */
     @Query("SELECT COUNT(cc) FROM ClassCourse cc WHERE cc.classId = :classId AND cc.isActive = true")
-    long countByClassId(@Param("classId") Long classId);
+    long countActiveByClassId(@Param("classId") Long classId);
+
+    /**
+     * 统计班级课程关联总数（含已停用，用于删除前校验）
+     */
+    long countByClassId(Long classId);
     
     /**
      * 根据课程ID统计班级数量

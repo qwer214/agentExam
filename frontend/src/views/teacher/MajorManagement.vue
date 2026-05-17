@@ -243,7 +243,7 @@ const handleEdit = (row) => {
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除专业"${row.majorName}"吗？`,
+      `确定要永久删除专业「${row.majorName}」吗？删除后数据库中将不再保留该专业记录，且不可恢复。`,
       '确认删除',
       {
         confirmButtonText: '确定',
@@ -252,17 +252,18 @@ const handleDelete = async (row) => {
       }
     )
     
-    const response = await majorApi.deleteMajor(row.id)
-    if (response.code === 200) {
-      ElMessage.success('删除成功')
-      loadMajorList()
-    } else {
-      ElMessage.error(response.message || '删除失败')
-    }
+    await majorApi.deleteMajor(row.id)
+    ElMessage.success('删除成功')
+    loadMajorList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Delete major error:', error)
-      ElMessage.error('删除失败')
+      const msg = (error.message || '删除失败，请稍后重试').replace(/\n/g, '<br/>')
+      await ElMessageBox.alert(msg, '无法删除专业', {
+        type: 'error',
+        confirmButtonText: '知道了',
+        dangerouslyUseHTMLString: true
+      })
     }
   }
 }
@@ -271,7 +272,7 @@ const handleDelete = async (row) => {
 const handleBatchDelete = async () => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除选中的 ${selectedMajors.value.length} 个专业吗？`,
+      `确定要永久删除选中的 ${selectedMajors.value.length} 个专业吗？此操作不可恢复。`,
       '确认批量删除',
       {
         confirmButtonText: '确定',
@@ -281,17 +282,18 @@ const handleBatchDelete = async () => {
     )
     
     const ids = selectedMajors.value.map(item => item.id)
-    const response = await majorApi.batchDeleteMajors(ids)
-    if (response.code === 200) {
-      ElMessage.success('批量删除成功')
-      loadMajorList()
-    } else {
-      ElMessage.error(response.message || '批量删除失败')
-    }
+    await majorApi.batchDeleteMajors(ids)
+    ElMessage.success('批量删除成功')
+    loadMajorList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Batch delete majors error:', error)
-      ElMessage.error('批量删除失败')
+      const msg = (error.message || '批量删除失败，请稍后重试').replace(/\n/g, '<br/>')
+      await ElMessageBox.alert(msg, '无法删除专业', {
+        type: 'error',
+        confirmButtonText: '知道了',
+        dangerouslyUseHTMLString: true
+      })
     }
   }
 }

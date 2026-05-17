@@ -19,9 +19,6 @@ public class PaperGenerationRequest {
     
     private String description;
     
-    // 班级ID可选，试卷可以被多个班级使用
-    private Long classId;
-    
     @NotNull(message = "课程ID不能为空")
     private Long courseId;
     

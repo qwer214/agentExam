@@ -516,63 +516,14 @@ const loadExamList = async () => {
       pagination.total = response.data.total || 0
     } else {
       ElMessage.error(response.message || '获取考试列表失败')
-      // 如果API失败，添加一些测试数据
-      examList.value = [
-        {
-          id: 1,
-          examCode: 'EXAM001',
-          examName: '数学期末考试',
-          paperName: '高等数学试卷A',
-          className: '计算机1班',
-          startTime: '2024-12-20T09:00:00',
-          endTime: '2024-12-20T11:00:00',
-          durationMinutes: 120,
-          studentCount: 30,
-          participatedCount: 0,
-          status: 'SCHEDULED',
-          createdAt: '2024-12-15T10:00:00',
-          description: '期末考试'
-        },
-        {
-          id: 2,
-          examCode: 'EXAM002',
-          examName: '英语期中考试',
-          paperName: '大学英语试卷B',
-          className: '计算机2班',
-          startTime: '2024-12-18T14:00:00',
-          endTime: '2024-12-18T16:00:00',
-          durationMinutes: 120,
-          studentCount: 28,
-          participatedCount: 5,
-          status: 'ONGOING',
-          createdAt: '2024-12-10T10:00:00',
-          description: '期中考试'
-        }
-      ]
-      pagination.total = 2
+      examList.value = []
+      pagination.total = 0
     }
   } catch (error) {
     console.error('Load exam list error:', error)
     ElMessage.error('获取考试列表失败')
-    // 如果API出错，也添加测试数据
-    examList.value = [
-      {
-        id: 1,
-        examCode: 'EXAM001',
-        examName: '数学期末考试',
-        paperName: '高等数学试卷A',
-        className: '计算机1班',
-        startTime: '2024-12-20T09:00:00',
-        endTime: '2024-12-20T11:00:00',
-        durationMinutes: 120,
-        studentCount: 30,
-        participatedCount: 0,
-        status: 'SCHEDULED',
-        createdAt: '2024-12-15T10:00:00',
-        description: '期末考试'
-      }
-    ]
-    pagination.total = 1
+    examList.value = []
+    pagination.total = 0
   } finally {
     loading.value = false
   }

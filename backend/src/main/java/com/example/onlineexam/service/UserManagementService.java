@@ -41,7 +41,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -84,11 +88,17 @@ public class UserManagementService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("邮箱已存在");
         }
+
+        String phone = normalizePhone(request.getPhone());
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new BusinessException(ErrorCode.PHONE_EXISTS, "手机号已存在");
+        }
         
         User user = new User();
         user.setName(request.getName());
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
+        user.setPhone(phone);
         
         // 加密密码
         String salt = passwordUtil.generateSalt();
@@ -127,6 +137,17 @@ public class UserManagementService {
             userRepository.existsByEmailAndIdNot(request.getEmail(), userId)) {
             throw new RuntimeException("邮箱已被其他用户使用");
         }
+
+        if (request.getPhone() != null) {
+            String phone = normalizePhone(request.getPhone());
+            if (phone != null
+                    && !phone.equals(user.getPhone())
+                    && userRepository.existsByPhoneAndIdNot(phone, userId)) {
+                throw new BusinessException(ErrorCode.PHONE_EXISTS, "手机号已被其他用户使用");
+            }
+            user.setPhone(phone);
+        }
+
         // 更新基本信息
         if (request.getName() != null) {
             user.setName(request.getName());
@@ -364,6 +385,15 @@ public class UserManagementService {
         userRepository.save(user);
     }
     
+    /** 空字符串转为 null，便于可选手机号字段 */
+    private String normalizePhone(String phone) {
+        if (phone == null) {
+            return null;
+        }
+        String trimmed = phone.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     /**
      * 转换为响应DTO
      */
@@ -373,6 +403,7 @@ public class UserManagementService {
         response.setName(user.getName());
         response.setUsername(user.getUsername());
         response.setEmail(user.getEmail());
+        response.setPhone(user.getPhone());
         response.setIsActive(user.getIsActive());
         response.setLastLoginTime(user.getLastLoginTime());
         response.setCreateTime(user.getCreateTime());
@@ -402,47 +433,13 @@ public class UserManagementService {
     
     /**
      * 分页获取学生列表（带班级信息）
+     *
+     * @param teacherId 非空时仅返回该教师担任班主任的班级范围内的学生；管理员传 null
      */
-    public PageResponse<UserResponse> getStudentsWithPagination(int page, int size, String keyword, 
-                                                               Long classId, String status) {
+    public PageResponse<UserResponse> getStudentsWithPagination(int page, int size, String keyword,
+                                                               Long classId, String status, Long teacherId) {
         Pageable pageable = PageRequest.of(page - 1, size);
-        
-        // 构建查询条件
-        Specification<User> spec = (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            
-            // 只查询普通用户（学生）- 通过角色关系表查询
-            predicates.add(cb.equal(root.join("roles").get("roleCode"), "USER"));
-            
-            // 只查询激活的用户
-            predicates.add(cb.equal(root.get("isActive"), true));
-            
-            // 关键词搜索
-            if (keyword != null && !keyword.trim().isEmpty()) {
-                String keywordPattern = "%" + keyword.trim() + "%";
-                Predicate usernamePredicate = cb.like(root.get("username"), keywordPattern);
-                Predicate emailPredicate = cb.like(root.get("email"), keywordPattern);
-                predicates.add(cb.or(usernamePredicate, emailPredicate));
-            }
-            
-            // 状态筛选
-            if (status != null && !status.trim().isEmpty()) {
-                if ("assigned".equals(status)) {
-                    // 已分配班级的学生
-                    predicates.add(cb.isNotNull(root.get("classId")));
-                } else if ("unassigned".equals(status)) {
-                    // 未分配班级的学生
-                    predicates.add(cb.isNull(root.get("classId")));
-                }
-            }
-            
-            // 班级筛选
-            if (classId != null) {
-                predicates.add(cb.equal(root.get("classId"), classId));
-            }
-            
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
+        Specification<User> spec = buildStudentListSpecification(keyword, classId, status, teacherId);
         
         Page<User> userPage = userRepository.findAll(spec, pageable);
         
@@ -459,6 +456,84 @@ public class UserManagementService {
         );
     }
     
+    private Specification<User> buildStudentListSpecification(String keyword, Long classId,
+                                                              String status, Long teacherId) {
+        return (root, query, cb) -> {
+            query.distinct(true);
+            List<Predicate> predicates = new ArrayList<>();
+
+            predicates.add(cb.equal(root.join("roles").get("roleCode"), "USER"));
+            predicates.add(cb.equal(root.get("isActive"), true));
+
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                String keywordPattern = "%" + keyword.trim() + "%";
+                predicates.add(cb.or(
+                        cb.like(root.get("username"), keywordPattern),
+                        cb.like(root.get("email"), keywordPattern)
+                ));
+            }
+
+            if (status != null && !status.trim().isEmpty()) {
+                if ("assigned".equals(status)) {
+                    predicates.add(cb.isNotNull(root.get("classId")));
+                } else if ("unassigned".equals(status)) {
+                    predicates.add(cb.isNull(root.get("classId")));
+                }
+            }
+
+            if (teacherId != null) {
+                List<Long> teacherClassIds = classRepository.findByTeacherIdAndIsActiveTrue(teacherId).stream()
+                        .map(Class::getId)
+                        .collect(Collectors.toList());
+                if (teacherClassIds.isEmpty()) {
+                    return cb.disjunction();
+                }
+                if (classId != null) {
+                    if (!teacherClassIds.contains(classId)) {
+                        return cb.disjunction();
+                    }
+                    predicates.add(buildClassMembershipPredicate(root, query, cb, classId));
+                } else {
+                    predicates.add(buildClassesMembershipPredicate(root, query, cb, teacherClassIds));
+                }
+            } else if (classId != null) {
+                predicates.add(buildClassMembershipPredicate(root, query, cb, classId));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    /** 学生属于指定班级：users.class_id 或 student_classes 关联 */
+    private Predicate buildClassMembershipPredicate(Root<User> root, CriteriaQuery<?> query,
+                                                    CriteriaBuilder cb, Long classId) {
+        Predicate byUserClassId = cb.equal(root.get("classId"), classId);
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<StudentClass> scRoot = subquery.from(StudentClass.class);
+        subquery.select(scRoot.get("studentId")).where(
+                cb.and(
+                        cb.equal(scRoot.get("classId"), classId),
+                        cb.equal(scRoot.get("isActive"), true)
+                )
+        );
+        return cb.or(byUserClassId, root.get("id").in(subquery));
+    }
+
+    /** 学生属于多个班级之一 */
+    private Predicate buildClassesMembershipPredicate(Root<User> root, CriteriaQuery<?> query,
+                                                      CriteriaBuilder cb, List<Long> classIds) {
+        Predicate byUserClassId = root.get("classId").in(classIds);
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<StudentClass> scRoot = subquery.from(StudentClass.class);
+        subquery.select(scRoot.get("studentId")).where(
+                cb.and(
+                        scRoot.get("classId").in(classIds),
+                        cb.equal(scRoot.get("isActive"), true)
+                )
+        );
+        return cb.or(byUserClassId, root.get("id").in(subquery));
+    }
+
     /**
      * 分配学生到班级
      */
@@ -573,6 +648,7 @@ public class UserManagementService {
     private UserResponse convertUserToResponse(User user) {
         UserResponse response = new UserResponse();
         response.setId(user.getId());
+        response.setName(user.getName());
         response.setUsername(user.getUsername());
         response.setEmail(user.getEmail());
         response.setPhone(user.getPhone());
@@ -606,7 +682,8 @@ public class UserManagementService {
             classRepository.findById(user.getClassId()).ifPresent(classEntity -> {
                 response.setClassName(classEntity.getClassName());
                 response.setClassId(classEntity.getId());
-                
+                response.setGrade(classEntity.getGrade());
+
                 // 设置专业信息
                 if (classEntity.getMajorId() != null) {
                     majorRepository.findById(classEntity.getMajorId()).ifPresent(major -> {

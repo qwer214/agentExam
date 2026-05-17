@@ -21,8 +21,6 @@ public class PaperManualCreateRequest {
     @NotNull(message = "课程ID不能为空")
     private Long courseId;
 
-    private Long classId; // 可选，试卷可绑定单个班级或通用
-
     @NotNull(message = "考试时长不能为空")
     @Min(value = 30, message = "考试时长不能少于30分钟")
     private Integer durationMinutes;

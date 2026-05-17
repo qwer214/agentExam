@@ -47,12 +47,6 @@
       >
         <el-table-column prop="paperCode" label="试卷代码" width="140" show-overflow-tooltip />
         <el-table-column prop="paperName" label="试卷名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="className" label="班级" width="100" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span v-if="row.className">{{ row.className }}</span>
-            <el-tag v-else type="info" size="small">通用</el-tag>
-          </template>
-        </el-table-column>
         <el-table-column prop="courseName" label="课程" width="120" show-overflow-tooltip />
         <el-table-column prop="totalQuestions" label="题目数" width="70" align="center" />
         <el-table-column prop="totalPoints" label="总分" width="60" align="center" />
@@ -258,7 +252,6 @@
         <div class="paper-info">
           <el-descriptions :column="3" border>
             <el-descriptions-item label="试卷代码">{{ currentPaper.paperCode }}</el-descriptions-item>
-            <el-descriptions-item label="班级">{{ currentPaper.className }}</el-descriptions-item>
             <el-descriptions-item label="课程">{{ currentPaper.courseName }}</el-descriptions-item>
             <el-descriptions-item label="题目数">{{ currentPaper.totalQuestions }}</el-descriptions-item>
             <el-descriptions-item label="总分">{{ currentPaper.totalPoints }}</el-descriptions-item>
@@ -410,7 +403,7 @@
       <div v-if="currentPaper" class="questions-detail">
         <div class="paper-header">
           <h3>{{ currentPaper.paperName }}</h3>
-          <p>试卷代码：{{ currentPaper.paperCode }} | 班级：{{ currentPaper.className }} | 课程：{{ currentPaper.courseName }}</p>
+          <p>试卷代码：{{ currentPaper.paperCode }} | 课程：{{ currentPaper.courseName }}</p>
           <p>题目数量：{{ currentPaper.totalQuestions }} | 总分：{{ currentPaper.totalPoints }} | 时长：{{ currentPaper.durationMinutes }}分钟</p>
         </div>
         

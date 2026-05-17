@@ -23,11 +23,6 @@ public interface PaperRepository extends JpaRepository<Paper, Long> {
     Page<Paper> findByTeacherIdAndIsActiveTrue(Long teacherId, Pageable pageable);
     
     /**
-     * 根据班级ID查询试卷
-     */
-    List<Paper> findByClassIdAndIsActiveTrue(Long classId);
-    
-    /**
      * 根据课程ID查询试卷
      */
     List<Paper> findByCourseIdAndIsActiveTrue(Long courseId);
@@ -50,11 +45,6 @@ public interface PaperRepository extends JpaRepository<Paper, Long> {
     Page<Paper> findByTeacherIdAndKeyword(@Param("teacherId") Long teacherId, 
                                          @Param("keyword") String keyword, 
                                          Pageable pageable);
-    
-    /**
-     * 根据班级ID和课程ID查询试卷
-     */
-    List<Paper> findByClassIdAndCourseIdAndIsActiveTrue(Long classId, Long courseId);
     
     /**
      * 统计教师创建的试卷数量

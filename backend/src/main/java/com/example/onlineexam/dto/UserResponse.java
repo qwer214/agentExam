@@ -29,6 +29,7 @@ public class UserResponse {
     // 班级相关字段
     private Long classId; // 班级ID
     private String className; // 班级名称
+    private String grade; // 年级
     private Long majorId; // 专业ID
     private String majorName; // 专业名称
 }

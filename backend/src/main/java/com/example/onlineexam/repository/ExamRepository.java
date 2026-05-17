@@ -85,6 +85,11 @@ public interface ExamRepository extends JpaRepository<Exam, Long>, JpaSpecificat
      * 统计班级的考试数量
      */
     long countByClassIdAndIsActiveTrue(Long classId);
+
+    /**
+     * 统计班级关联的考试总数（含已停用，用于删除前校验）
+     */
+    long countByClassId(Long classId);
     
     /**
      * 根据班级ID列表查询考试
