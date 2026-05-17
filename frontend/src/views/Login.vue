@@ -6,7 +6,6 @@
       <div class="login-box app-card app-auth__panel">
         <div class="login-header">
           <div class="logo">
-            <div class="logo-icon app-brand-icon">考</div>
             <div class="logo-text">在线考试系统</div>
           </div>
           <h2>用户登录</h2>
@@ -246,10 +245,6 @@ onMounted(() => {
   justify-content: center;
   margin-bottom: 20px;
   gap: 8px;
-}
-
-.logo-icon {
-  font-size: 20px;
 }
 
 .logo-text {

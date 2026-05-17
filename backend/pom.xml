@@ -216,7 +216,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.example.manger.OnlineExamApplication</mainClass>
+                    <mainClass>com.example.onlineexam.OnlineExamApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>

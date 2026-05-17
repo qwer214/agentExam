@@ -5,7 +5,6 @@
       <el-header class="header">
         <div class="header-left">
           <div class="logo">
-            <div class="logo-icon app-brand-icon">考</div>
             <div class="logo-text">在线考试系统</div>
           </div>
         </div>
@@ -128,10 +127,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.logo-icon {
-  font-size: 16px;
 }
 
 .logo-text {

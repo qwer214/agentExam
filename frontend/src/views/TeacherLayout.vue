@@ -3,7 +3,6 @@
     <!-- 侧边栏 -->
     <div class="sidebar">
       <div class="logo">
-        <div class="logo-icon">考</div>
         <div class="logo-text">在线考试系统</div>
       </div>
       <el-menu
@@ -269,20 +268,6 @@ watch(() => route.path, () => {
   color: rgba(15, 23, 42, 0.92);
   gap: 8px;
   border-bottom: 1px solid rgba(17, 24, 39, 0.08);
-}
-
-.logo-icon {
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: white;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: bold;
-  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.22);
 }
 
 .logo-text {

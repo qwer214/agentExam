@@ -125,19 +125,6 @@ a {
   color: rgba(15, 23, 42, 0.78);
 }
 
-.app-brand-icon {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #fff;
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.22);
-  font-weight: 800;
-}
-
 .app-auth {
   min-height: 100vh;
   display: flex;

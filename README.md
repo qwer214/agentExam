@@ -57,7 +57,7 @@ zonghexiangmu/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/
-│   │   │   │   └── com/example/manger/
+│   │   │   │   └── com/example/onlineexam/
 │   │   │   │       ├── config/         # 配置类
 │   │   │   │       ├── controller/     # 控制器
 │   │   │   │       ├── dto/           # 数据传输对象

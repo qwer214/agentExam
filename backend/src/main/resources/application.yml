@@ -102,7 +102,7 @@ springdoc:
       - delete
       - patch
   show-actuator: false
-  packages-to-scan: com.example.manger.controller
+  packages-to-scan: com.example.onlineexam.controller
   paths-to-match: /api/**
 
 # Cloudflare R2 存储配置
