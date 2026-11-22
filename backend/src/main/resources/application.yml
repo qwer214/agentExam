@@ -19,8 +19,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/exam_system?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: nm277709
+    username: your_username
+    password: your_password
   
   # JPA配置
   jpa:
@@ -105,26 +105,22 @@ springdoc:
   paths-to-match: /api/**
 
 # Cloudflare R2 存储配置
-# 敏感信息（accessKey, secretKey）建议通过环境变量设置
-# 环境变量设置方式：
-#   Windows: set R2_ACCESS_KEY=your-access-key
-#   Linux/Mac: export R2_ACCESS_KEY=your-access-key
 r2:
   # 是否启用R2存储，默认false
   enabled: true
-  # 环境变量 R2_ACCESS_KEY
-  access-key: ${R2_ACCESS_KEY:}
-  # 环境变量 R2_SECRET_KEY
-  secret-key: ${R2_SECRET_KEY:}
+  # R2_ACCESS_KEY
+  access-key: R2_ACCESS_KEY
+  # R2_SECRET_KEY
+  secret-key: R2_SECRET_KEY
   # R2 端点，格式: https://<account-id>.r2.cloudflarestorage.com
-  endpoint: https://23beaa760f47a459b0c34d2e814c434e.r2.cloudflarestorage.com
+  endpoint: your_endpoint
   # R2 存储桶名称
   bucket-name: onlineexam
   # R2 公共访问URL前缀
   # 若使用自定义域: https://images.your-domain.com
   # 若使用默认URL: https://<account-id>.r2.dev/<bucket-name>
-  public-url: https://23beaa760f47a459b0c34d2e814c434e.r2.dev/onlineexam
-  read-url: https://pub-0087712ddc3e49e8a0c2179be47fadfa.r2.dev
+  public-url: your_public_url
+  read-url: your_read_url
   # 文件上传大小限制（MB）
   max-file-size: 10
   # 允许的文件类型
@@ -134,15 +130,15 @@ r2:
 coze:
   # Coze API 地址
   base-url: http://localhost:8888
-  # 智能体 ID
-  bot-id: "7625995093744287744"
+  # ID
+  bot-id: your_bot_idd
   # 工作流 ID（work2，AI 判题）
-  workflow-id: "7627769179222835200"
+  workflow-id: your_workflow_idd
   # 考前人脸认证 work1 工作流 ID（parameters：name、face_image_url、coze_tunnel_url）
-  face-verify-workflow-id: "7626315075346759680"
+  face-verify-workflow-id: your_workflow_id
   # 空间 ID
-  space-id: "7625994960126345216"
+  space-id: your_space_idd
   # 请求超时时间（秒）
   timeout: 120
-  # Coze API Token（建议通过环境变量 COZE_API_TOKEN 设置）
-  token: ${COZE_API_TOKEN:}
+  # Coze API Token
+  token: you_coze_api_token
