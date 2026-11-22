@@ -48,3 +48,6 @@ build/
 *.log
 logs/
 backend/src/main/resources/application1.yml
+BS
+backend/start-with-r2.bat
+start-all.bat
